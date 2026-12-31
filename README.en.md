@@ -91,3 +91,7 @@ Workout data stays on the phone. No ads, no tracking. Only map tiles, the temper
 - The watch app targets the **fenix 3 HR** only.
 - The Garmin Personal API is for personal, non-commercial use.
 - Personal project, no warranty. Not affiliated with, sponsored or endorsed by Garmin. Garmin and fenix are trademarks of Garmin Ltd. or its subsidiaries.
+
+## 📄 License
+
+[MIT](LICENSE). It covers this repository's own code only; the Garmin SDKs and map data are subject to their own terms.

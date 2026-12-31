@@ -129,3 +129,7 @@ Az edzésadatok a telefonon maradnak. Nincs reklám és követés. Kifelé csak 
 - Az órás app csak **fenix 3 HR**-re készült.
 - A Garmin Personal API személyes, nem kereskedelmi használatra szól.
 - Személyes projekt, garancia nélkül. Nem áll kapcsolatban a Garminnal, a Garmin nem támogatja és nem hagyta jóvá. A Garmin és a fenix a Garmin Ltd. vagy leányvállalatai védjegye.
+
+## 📄 Licenc
+
+[MIT](LICENSE). A licenc csak a saját kódra vonatkozik; a Garmin SDK-k és a térképadatok a saját feltételeik szerint használhatók.
