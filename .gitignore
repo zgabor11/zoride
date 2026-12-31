@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+*.apk
+*.prg
+developer_key*
+adat/
+watch-live/bin/
+*.iq
+.kotlin/
+watch/bin/

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hegy, rajta a felfelé kanyargó ösvény. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#2A6FC4" android:pathData="M27,71 L46,40 L65,71 Z" />
+    <path android:fillColor="#338CED" android:pathData="M40,71 L63,31 L83,71 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M63,31 L70,43 L66,41 L63,45 L59,42 L57,41.4 Z" />
+    <path android:strokeColor="#FF6A13" android:strokeWidth="5.5" android:strokeLineCap="round"
+        android:pathData="M39,80 C58,78 40,68 56,65 C72,61 55,54 63,46" />
+    <path android:fillColor="#FFFFFF" android:strokeColor="#FF6A13" android:strokeWidth="3"
+        android:pathData="M39,80 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+</vector>

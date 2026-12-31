@@ -1,0 +1,44 @@
+<resources>
+    <strings>
+        <string id="PowerLabel">c Power (est)</string>
+        <string id="AveragePowerLabel">a Power (est)</string>
+        <string id="GradeLabel">Grade</string>
+        <string id="VamLabel">VAM</string>
+        <string id="FitnessLabel">Fitness (est)</string>
+        <string id="FitnessUnit">W/bpm</string>
+        <string id="Vo2Label">VO2max (est)</string>
+        <string id="WattUnit">W</string>
+        <string id="PercentUnit">%</string>
+        <string id="VamUnit">m/h</string>
+        <string id="Vo2Unit">ml/kg/min</string>
+        <string id="ImpactLabel">Handlebar Impact</string>
+        <string id="MaxImpactLabel">Max Handlebar Impact</string>
+        <string id="ImpactUnit">G</string>
+        <string id="AccelLabel">Accel / brake</string>
+        <string id="MaxAccelLabel">Max Acceleration</string>
+        <string id="MaxBrakeLabel">Max Braking</string>
+        <string id="AccelUnit">m/s2</string>
+        <string id="EnergyLabel">Energy per km</string>
+        <string id="AvgEnergyLabel">Avg energy per km</string>
+        <string id="MaxEnergyLabel">Max energy per km</string>
+        <string id="EnergyUnit">kcal/km</string>
+    </strings>
+    <fitContributions>
+        <fitField id="0" displayInChart="true" sortOrder="0" precision="0" chartTitle="@Strings.PowerLabel" dataLabel="@Strings.PowerLabel" unitLabel="@Strings.WattUnit" fillColor="#E24D8B"/>
+        <fitField id="4" displayInChart="true" sortOrder="1" precision="0" chartTitle="@Strings.AveragePowerLabel" dataLabel="@Strings.AveragePowerLabel" unitLabel="@Strings.WattUnit" fillColor="#B0559E"/>
+        <fitField id="1" displayInChart="true" sortOrder="2" precision="1" chartTitle="@Strings.GradeLabel" dataLabel="@Strings.GradeLabel" unitLabel="@Strings.PercentUnit" fillColor="#D9A441"/>
+        <fitField id="5" displayInChart="true" sortOrder="3" precision="0" chartTitle="@Strings.VamLabel" dataLabel="@Strings.VamLabel" unitLabel="@Strings.VamUnit" fillColor="#1BAF7A"/>
+        <fitField id="2" displayInActivitySummary="true" sortOrder="4" precision="0" dataLabel="@Strings.AveragePowerLabel" unitLabel="@Strings.WattUnit"/>
+        <fitField id="14" displayInChart="true" sortOrder="14" precision="1" chartTitle="@Strings.Vo2Label" dataLabel="@Strings.Vo2Label" unitLabel="@Strings.Vo2Unit" fillColor="#00AAFF"/>
+        <fitField id="15" displayInChart="true" sortOrder="15" precision="2" chartTitle="@Strings.FitnessLabel" dataLabel="@Strings.FitnessLabel" unitLabel="@Strings.FitnessUnit" fillColor="#00E0B0"/>
+        <fitField id="3" displayInActivitySummary="true" sortOrder="5" precision="1" dataLabel="@Strings.Vo2Label" unitLabel="@Strings.Vo2Unit"/>
+        <fitField id="6" displayInChart="true" sortOrder="6" precision="1" chartTitle="@Strings.ImpactLabel" dataLabel="@Strings.ImpactLabel" unitLabel="@Strings.ImpactUnit" fillColor="#E5383B"/>
+        <fitField id="7" displayInActivitySummary="true" sortOrder="7" precision="1" dataLabel="@Strings.MaxImpactLabel" unitLabel="@Strings.ImpactUnit"/>
+    <fitField id="8" displayInChart="true" sortOrder="8" precision="1" chartTitle="@Strings.AccelLabel" dataLabel="@Strings.AccelLabel" unitLabel="@Strings.AccelUnit" fillColor="#2BC24A"/>
+        <fitField id="9" displayInActivitySummary="true" sortOrder="9" precision="1" dataLabel="@Strings.MaxAccelLabel" unitLabel="@Strings.AccelUnit"/>
+        <fitField id="10" displayInActivitySummary="true" sortOrder="10" precision="1" dataLabel="@Strings.MaxBrakeLabel" unitLabel="@Strings.AccelUnit"/>
+    <fitField id="11" displayInChart="true" sortOrder="11" precision="0" chartTitle="@Strings.EnergyLabel" dataLabel="@Strings.EnergyLabel" unitLabel="@Strings.EnergyUnit" fillColor="#FF8A00"/>
+        <fitField id="12" displayInActivitySummary="true" sortOrder="12" precision="0" dataLabel="@Strings.AvgEnergyLabel" unitLabel="@Strings.EnergyUnit"/>
+        <fitField id="13" displayInActivitySummary="true" sortOrder="13" precision="0" dataLabel="@Strings.MaxEnergyLabel" unitLabel="@Strings.EnergyUnit"/>
+    </fitContributions>
+</resources>

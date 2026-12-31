@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+    <iq:application id="9f3c1e7a5b2d4c8e9a1f6d0b3e7c2a51" type="widget" name="@Strings.AppName"
+                    entry="EdzesApp" launcherIcon="@Drawables.LauncherIcon" minSdkVersion="1.4.0">
+        <iq:products>
+            <iq:product id="fenix3_hr"/>
+        </iq:products>
+        <iq:permissions>
+            <iq:uses-permission id="Communications"/>
+        </iq:permissions>
+        <iq:languages>
+            <iq:language>eng</iq:language>
+        </iq:languages>
+    </iq:application>
+</iq:manifest>
