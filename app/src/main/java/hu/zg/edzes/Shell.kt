@@ -33,7 +33,7 @@ fun Shell(tab: Tab, onTab: (Tab) -> Unit, recording: Boolean, content: @Composab
             NavigationBar(containerColor = Surface) {
                 listOf(
                     Triple(Tab.HOME, Icons.Filled.Home, tr("Kezdőlap", "Home")),
-                    Triple(Tab.LIST, Icons.Filled.List, tr("Előzmény", "History")),
+                    Triple(Tab.LIST, Icons.Filled.List, tr("Napló", "Log")),
                     Triple(Tab.RECORD, Icons.Filled.PlayArrow, tr("Edzés", "Workout")),
                     Triple(Tab.STATS, Icons.Filled.Star, tr("Elemzés", "Stats")),
                     Triple(Tab.SETTINGS, Icons.Filled.Settings, tr("Beállítás", "Settings")),

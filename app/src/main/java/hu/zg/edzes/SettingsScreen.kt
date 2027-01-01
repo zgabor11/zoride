@@ -64,15 +64,79 @@ fun SettingsScreen(state: SettingsState, actions: Actions) {
         item { Title(tr("Beállítások", "Settings")) }
         item {
             Panel {
-                Label(tr("Nyelv", "Language"))
-                Pick(listOf("Magyar", "English"), if (Lang.en) 1 else 0) { state.setEnglish(it == 1) }
+                Label(tr("Kerékpár (a teljesítménybecsléshez)", "Bike (for power estimates)"))
+                Pick(Bike.names, Bike.type, state.setBike)
+                Label(tr("Kerékpár súlya", "Bike weight"), Modifier.padding(top = 16.dp, bottom = 4.dp))
+                WeightStepper("bikeWeight${Bike.type}", Bike.weight, state.setBikeWeight)
+                Label(tr("Talaj", "Surface"), Modifier.padding(top = 16.dp))
+                Pick(listOf(tr("Aszfalt", "Road"), tr("Murva", "Gravel"), tr("Hegyi ösvény", "Trail"), tr("Sár", "Mud")), Bike.surface, state.setSurface)
+                if (Bike.type == 0) {
+                    val context = LocalContext.current
+                    Option(
+                        tr("Motor letilt 25 km/h-nál", "Motor cuts off at 25 km/h"),
+                        tr("Kapcsold ki, ha a motorod efölött is rásegít.", "Turn off if your motor keeps assisting above it."),
+                        Bike.limit,
+                    ) {
+                        Settings(context).assistLimit = it
+                        Bike.limit = it
+                    }
+                }
             }
         }
         item {
             Panel {
-                Label(tr("Mértékegységek", "Units"))
-                Pick(listOf("km · km/h", "mi · mph"), if (Units.miles) 1 else 0) { state.setMiles(it == 1) }
-                Pick(listOf("kg", "lb"), if (Units.pounds) 1 else 0) { state.setPounds(it == 1) }
+                Label(tr("Automatikus szünet rögzítéskor", "Auto pause while recording"))
+                val limits = listOf(0, 3, 4, 5)
+                Pick(
+                    limits.map { limit ->
+                        if (limit == 0) tr("Ki", "Off") else "< " + (if (Units.miles) "%.1f".format(locale, Units.speed(limit.toDouble())) else "$limit") + " " + Units.speedUnit
+                    },
+                    limits.indexOf(state.autoPause),
+                ) { state.setAutoPause(limits[it]) }
+            }
+        }
+        item {
+            Panel {
+                Option(
+                    tr("Bluetooth szenzorok", "Bluetooth sensors"),
+                    tr("Pulzusmérő mellpánt és pedálfordulat-mérő keresése rögzítéskor.", "Look for a heart rate strap and cadence sensor when recording."),
+                    state.sensors, state.setSensors,
+                )
+                Option(
+                    tr("Rázkódásadat küldése az órára", "Send impact to the watch"),
+                    tr("Így a Garmin Connectben is látszik, de megszakíthatja az óra kapcsolatát.", "Shows it in Garmin Connect too, but can break the watch connection."),
+                    state.sendImpact, state.setSendImpact,
+                )
+                androidx.compose.material3.TextButton(state.shareLog) {
+                    androidx.compose.material3.Text(tr("Óra-kapcsolati napló küldése", "Send watch link log"))
+                }
+                Option(
+                    tr("Hőmérséklet az időjárásból", "Temperature from weather"),
+                    tr("Rögzítéskor a kb. 10 km-re kerekített helyed az Open-Meteo szolgáltatáshoz kerül.", "While recording, your position rounded to about 10 km is sent to Open-Meteo."),
+                    state.weather, state.setWeather,
+                )
+            }
+        }
+        item {
+            Panel {
+                Label(tr("Testsúly (a kalória- és teljesítménybecsléshez)", "Weight (for calorie and power estimates)"))
+                WeightStepper("weight", state.weight, state.setWeight)
+            }
+        }
+        item {
+            Panel {
+                Label(tr("Pulzus (a VO₂max és a terhelés becsléséhez)", "Heart rate (for VO₂max and load estimates)"))
+                listOf(
+                    Triple(tr("Nyugalmi", "Resting"), Heart.rest, state.setRestHeart),
+                    Triple(tr("Maximális", "Maximum"), Heart.max, state.setMaxHeart),
+                ).forEach { (name, value, set) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, Modifier.weight(1f), color = Muted)
+                        FilledTonalButton({ set(value - 1) }) { Text("−") }
+                        Text("$value", Modifier.padding(horizontal = 20.dp), color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        FilledTonalButton({ set(value + 1) }) { Text("+") }
+                    }
+                }
             }
         }
         item {
@@ -104,68 +168,15 @@ fun SettingsScreen(state: SettingsState, actions: Actions) {
         }
         item {
             Panel {
-                Label(tr("Testsúly (a kalória- és teljesítménybecsléshez)", "Weight (for calorie and power estimates)"))
-                WeightStepper("weight", state.weight, state.setWeight)
+                Label(tr("Nyelv", "Language"))
+                Pick(listOf("Magyar", "English"), if (Lang.en) 1 else 0) { state.setEnglish(it == 1) }
             }
         }
         item {
             Panel {
-                Label(tr("Kerékpár (a teljesítménybecsléshez)", "Bike (for power estimates)"))
-                Pick(Bike.names, Bike.type, state.setBike)
-                Label(tr("Kerékpár súlya", "Bike weight"), Modifier.padding(top = 16.dp, bottom = 4.dp))
-                WeightStepper("bikeWeight${Bike.type}", Bike.weight, state.setBikeWeight)
-                Label(tr("Talaj", "Surface"), Modifier.padding(top = 16.dp))
-                Pick(listOf(tr("Aszfalt", "Road"), tr("Murva", "Gravel"), tr("Hegyi ösvény", "Trail"), tr("Sár", "Mud")), Bike.surface, state.setSurface)
-            }
-        }
-        item {
-            Panel {
-                Label(tr("Pulzus (a VO₂max és a terhelés becsléséhez)", "Heart rate (for VO₂max and load estimates)"))
-                listOf(
-                    Triple(tr("Nyugalmi", "Resting"), Heart.rest, state.setRestHeart),
-                    Triple(tr("Maximális", "Maximum"), Heart.max, state.setMaxHeart),
-                ).forEach { (name, value, set) ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(name, Modifier.weight(1f), color = Muted)
-                        FilledTonalButton({ set(value - 1) }) { Text("−") }
-                        Text("$value", Modifier.padding(horizontal = 20.dp), color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        FilledTonalButton({ set(value + 1) }) { Text("+") }
-                    }
-                }
-            }
-        }
-        item {
-            Panel {
-                Label(tr("Automatikus szünet rögzítéskor", "Auto pause while recording"))
-                val limits = listOf(0, 3, 4, 5)
-                Pick(
-                    limits.map { limit ->
-                        if (limit == 0) tr("Ki", "Off") else "< " + (if (Units.miles) "%.1f".format(locale, Units.speed(limit.toDouble())) else "$limit") + " " + Units.speedUnit
-                    },
-                    limits.indexOf(state.autoPause),
-                ) { state.setAutoPause(limits[it]) }
-            }
-        }
-        item {
-            Panel {
-                Option(
-                    tr("Bluetooth szenzorok", "Bluetooth sensors"),
-                    tr("Pulzusmérő mellpánt és pedálfordulat-mérő keresése rögzítéskor.", "Look for a heart rate strap and cadence sensor when recording."),
-                    state.sensors, state.setSensors,
-                )
-                Option(
-                    tr("Ütésadat küldése az órára", "Send impact to the watch"),
-                    tr("Így a Garmin Connectben is látszik, de megszakíthatja az óra kapcsolatát.", "Shows it in Garmin Connect too, but can break the watch connection."),
-                    state.sendImpact, state.setSendImpact,
-                )
-                androidx.compose.material3.TextButton(state.shareLog) {
-                    androidx.compose.material3.Text(tr("Óra-kapcsolati napló küldése", "Send watch link log"))
-                }
-                Option(
-                    tr("Hőmérséklet az időjárásból", "Temperature from weather"),
-                    tr("Rögzítéskor a kb. 10 km-re kerekített helyed az Open-Meteo szolgáltatáshoz kerül.", "While recording, your position rounded to about 10 km is sent to Open-Meteo."),
-                    state.weather, state.setWeather,
-                )
+                Label(tr("Mértékegységek", "Units"))
+                Pick(listOf("km · km/h", "mi · mph"), if (Units.miles) 1 else 0) { state.setMiles(it == 1) }
+                Pick(listOf("kg", "lb"), if (Units.pounds) 1 else 0) { state.setPounds(it == 1) }
             }
         }
         item {

@@ -36,11 +36,16 @@ fun Modifier.chartGestures(
     onPinch: (factorX: Float, factorY: Float, focusX: Float, focusY: Float, panX: Float, panY: Float) -> Unit,
     onDrag: (dx: Float, dy: Float, x: Float) -> Unit,
     onTap: (x: Float) -> Unit,
+    /** Két ujj elfordulása fokban, az óramutató járása szerint pozitív. */
+    onTurn: (degrees: Float) -> Unit = {},
+    onPress: (x: Float) -> Unit = {},
+    onRelease: () -> Unit = {},
 ) = pointerInput(key, verticalDrag) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         var mode = Mode.UNDECIDED
         var last = down.position
+        onPress((down.position.x / size.width).coerceIn(0f, 1f))
         while (true) {
             val event = awaitPointerEvent()
             val pressed = event.changes.filter { it.pressed }
@@ -51,6 +56,15 @@ fun Modifier.chartGestures(
                 fun factor(now: Float, before: Float) =
                     // Közel egy vonalban lévő ujjaknál az adott tengely nem változik.
                     if (abs(now) > 60f && abs(before) > 60f) abs(now) / abs(before) else 1f
+                val before = a.previousPosition - b.previousPosition
+                val now = a.position - b.position
+                // Közel lévő ujjaknál a szög bizonytalan.
+                if (now.getDistance() > 80f && before.getDistance() > 80f) {
+                    var angle = Math.toDegrees((kotlin.math.atan2(now.y, now.x) - kotlin.math.atan2(before.y, before.x)).toDouble()).toFloat()
+                    if (angle > 180f) angle -= 360f
+                    if (angle < -180f) angle += 360f
+                    onTurn(angle)
+                }
                 onPinch(
                     factor(a.position.x - b.position.x, a.previousPosition.x - b.previousPosition.x),
                     factor(a.position.y - b.position.y, a.previousPosition.y - b.previousPosition.y),
@@ -79,5 +93,6 @@ fun Modifier.chartGestures(
             }
         }
         if (mode == Mode.UNDECIDED) onTap((last.x / size.width).coerceIn(0f, 1f))
+        onRelease()
     }
 }

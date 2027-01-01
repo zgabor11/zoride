@@ -57,7 +57,7 @@ fun LiveCharts(sport: Sport, samples: List<Sample>, weight: Int) {
     if (sport == Sport.BIKE || sport == Sport.CAR) {
         LiveChart(tr("Gyorsulás és lassulás", "Acceleration and braking"), accelerationCurve(samples).filterNotNull(), Color(0xFF39D353), "m/s²", 1, line)
     }
-    LiveChart(tr("Ütés", "Impact"), values { it.impact }, Color(0xFFFF3B30), "G", 1, line, peaks = true)
+    LiveChart(tr("Rázkódás", "Impact"), values { it.impact }, Color(0xFFFF3B30), "G", 1, line, peaks = true)
     val grades = gradeCurve(samples).filterNotNull()
     if (grades.size < 2) Panel {
         Label(tr("Lejtő és VAM", "Grade and VAM"))

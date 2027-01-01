@@ -22,7 +22,7 @@ fun SummaryDialog(w: Workout, detail: Detail?, weight: Int, details: () -> Unit,
     // A részletek csoportjai, csak azok a sorok, amelyeknek van értéke.
     val sections = activitySections(w, full, weight)
     val extra = listOfNotNull(
-        full?.samples?.mapNotNull { it.impact }?.maxOrNull()?.let { Triple(tr("Max. ütés", "Max impact"), "%.1f".format(locale, it), "G") },
+        full?.samples?.mapNotNull { it.impact }?.maxOrNull()?.let { Triple(tr("Max. rázkódás", "Max impact"), "%.1f".format(locale, it), "G") },
         full?.let { d -> accelerationCurve(d.samples).filterNotNull().takeIf { it.isNotEmpty() && w.sport == Sport.BIKE || w.sport == Sport.CAR } }
             ?.maxOrNull()?.let { Triple(tr("Max. gyorsulás", "Max acceleration"), "%.1f".format(locale, it), "m/s²") },
         full?.let { d -> accelerationCurve(d.samples).filterNotNull().takeIf { it.isNotEmpty() && w.sport == Sport.BIKE || w.sport == Sport.CAR } }
@@ -38,7 +38,7 @@ fun SummaryDialog(w: Workout, detail: Detail?, weight: Int, details: () -> Unit,
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (points.size > 1) RouteMap(points, w.sport.color, speeds = full!!.samples.filter { it.lat != null && it.lon != null }.map { it.speed })
                 val groups = sections.map { it.title to it.rows.filter { row -> row.second != "–" } } +
-                    (tr("Ütés és gyorsulás", "Impact and acceleration") to extra)
+                    (tr("Rázkódás és gyorsulás", "Impact and acceleration") to extra)
                 groups.filter { it.second.isNotEmpty() }.forEach { (title, rows) ->
                     Label(title, Modifier.padding(top = 16.dp))
                     rows.chunked(2).forEach { pair ->

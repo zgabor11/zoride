@@ -66,6 +66,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.math.abs
 import kotlin.math.PI
 import kotlin.math.asinh
 import kotlin.math.floor
@@ -141,12 +142,14 @@ fun RouteMap(
     trends: List<Trend> = emptyList(),
     /** Rögzítés képernyő: a kis térképen is van réteg-, észak- és középre gomb. */
     controls: Boolean = false,
+    /** Rögzítés közben: a térkép magától a menetirányba fordul (az iránytűvel kapcsolható). */
+    steering: Boolean = false,
 ) {
     var full by remember { mutableStateOf(false) }
     Column {
         // A nagy térkép gombja a térképen van, így nem foglal külön sort.
         Box {
-            Map(points, color, if (controls) 280.dp else 190.dp, verticalDrag = false, speeds = speeds, planned = planned, controls = controls)
+            Map(points, color, if (controls) 280.dp else 190.dp, verticalDrag = false, speeds = speeds, planned = planned, controls = controls, steering = steering)
             // Kis jel, de a koppintható felület marad elég nagy.
             Text(
                 "⤢",
@@ -162,7 +165,7 @@ fun RouteMap(
             Column(Modifier.fillMaxSize().background(Background).offRouteBorder().systemBarsPadding().padding(12.dp)) {
                 MapButton(tr("Bezárás", "Close")) { full = false }
                 BoxWithConstraints(Modifier.weight(1f)) {
-                    Map(points, color, maxHeight, verticalDrag = true, speeds = speeds, planned = planned, full = true)
+                    Map(points, color, maxHeight, verticalDrag = true, speeds = speeds, planned = planned, full = true, steering = steering)
                     Row(
                         Modifier.align(Alignment.TopCenter).padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -340,7 +343,7 @@ private fun Compass(north: Float, headingUp: Boolean, onClick: () -> Unit) = Can
 }
 
 @Composable
-private fun Map(points: List<Pair<Double, Double>>, color: Color, height: Dp, verticalDrag: Boolean, speeds: List<Float?>, planned: List<Pair<Double, Double>>, full: Boolean = false, controls: Boolean = false) {
+private fun Map(points: List<Pair<Double, Double>>, color: Color, height: Dp, verticalDrag: Boolean, speeds: List<Float?>, planned: List<Pair<Double, Double>>, full: Boolean = false, controls: Boolean = false, steering: Boolean = false) {
     val scaleOfSpeed = remember(speeds) { speedScale(speeds) }
     val context = LocalContext.current
     val look = context.getSharedPreferences("map", 0)
@@ -359,8 +362,12 @@ private fun Map(points: List<Pair<Double, Double>>, color: Color, height: Dp, ve
         val from = world.asReversed().firstOrNull { kotlin.math.hypot(here.first - it.first, here.second - it.second) > 8 * meter }
         if (from != null) heading = Math.toDegrees(kotlin.math.atan2(here.first - from.first, from.second - here.second)).toFloat()
     }
-    val turned = if ((full || controls) && headingUp && world.size > 1) heading else 0f
-    val follow = world.isNotEmpty() && (plan.isNotEmpty() || turned != 0f)
+    val auto = if (steering && (full || controls) && headingUp && world.size > 1) heading else 0f
+    // A két ujjal végzett forgatás ehhez adódik.
+    var twisted by remember { mutableStateOf(0f) }
+    var twist by remember { mutableStateOf(0f) }
+    val turned = auto + twisted
+    val follow = world.isNotEmpty() && (plan.isNotEmpty() || auto != 0f)
     val area = world.ifEmpty { plan }
     val cache = File(LocalContext.current.cacheDir, "tiles")
     val online = LocalTiles.current
@@ -447,6 +454,15 @@ private fun Map(points: List<Pair<Double, Double>>, color: Color, height: Dp, ve
                 },
                 onDrag = { dx, dy, _ -> pan((dx * width).toDouble(), if (verticalDrag) (dy * tall).toDouble() else 0.0) },
                 onTap = {},
+                // A kis remegés nagyításkor nem forgat: az első 10 fok után indul.
+                onTurn = { angle ->
+                    if (twisted != 0f) twisted -= angle
+                    else {
+                        twist += angle
+                        if (abs(twist) > 10f) { twisted = -twist; twist = 0f }
+                    }
+                },
+                onPress = { twist = 0f },
             )
         ) {
             clipRect { rotate(-turned, Offset((width / 2).toFloat(), pivotY.toFloat())) {
@@ -542,10 +558,14 @@ private fun Map(points: List<Pair<Double, Double>>, color: Color, height: Dp, ve
             }
         }
         val compassButton = @Composable {
-            Compass(-turned, headingUp) {
-                mapHeadingUp = !headingUp
+            Compass(-turned, steering && headingUp) {
+                // Elforgatott térképen először visszaáll; különben rögzítés közben a menetirány kapcsol.
+                if (twisted != 0f) twisted = 0f
+                else if (steering) {
+                    mapHeadingUp = !headingUp
+                    prefs.edit().putBoolean("headingUp", !headingUp).apply()
+                }
                 moved = 0.0 to 0.0
-                prefs.edit().putBoolean("headingUp", !headingUp).apply()
             }
         }
         // Csak elhúzás után látszik.
@@ -568,7 +588,7 @@ private fun Map(points: List<Pair<Double, Double>>, color: Color, height: Dp, ve
                 layerButton()
                 compassButton()
                 recenter()
-            }
+            } else if (twisted != 0f) compassButton()
         }
         Text(
             "© OpenStreetMap közreműködők · CyclOSM, OSM France",

@@ -147,6 +147,8 @@ class MainActivity : ComponentActivity() {
         Bike.type = settings.bike
         Bike.weight = settings.bikeWeight
         Bike.surface = settings.surface
+        Bike.assist = settings.assist
+        Bike.limit = settings.assistLimit
         weather = settings.weather
         autoPause = settings.autoPause
         sensors = settings.sensors && Sensors.allowed(this)

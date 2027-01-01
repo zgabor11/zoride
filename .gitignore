@@ -9,3 +9,5 @@ watch-live/bin/
 *.iq
 .kotlin/
 watch/bin/
+*.jks
+keystore.properties

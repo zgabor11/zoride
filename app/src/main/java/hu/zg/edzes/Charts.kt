@@ -189,7 +189,7 @@ fun FullChart(
             Text(title, Modifier.weight(1f), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             ChartButton(tr("Bezárás", "Close"), close)
         }
-        Text(tr("Egy ujjal húzva az érték látszik; két ujjal nagyíthatsz és mozgathatod.", "Drag with one finger to read values; use two fingers to zoom and move."), color = Muted, fontSize = 12.sp)
+        Text(tr("Érintés közben az érték látszik; két ujjal nagyíthatsz és mozgathatod.", "Drag with one finger to read values; use two fingers to zoom and move."), color = Muted, fontSize = 12.sp)
         BoxWithConstraints(Modifier.weight(1f).padding(vertical = 8.dp)) {
             val height = maxHeight - 40.dp
             Column { LineCanvas(values, times, color, format, x, { x = it }, y, { y = it }, height, verticalDrag = true, average = average, peaks = peaks) }
@@ -247,7 +247,7 @@ private fun LineCanvas(
     Text(
         if (index != null) format(values[index]) + (times.getOrNull(index)?.let { "  ·  ${axisLabel(it, route)}" } ?: "")
         else "min ${format(values.min())} · ${tr("átlag", "avg")} ${format(mean)} · max ${format(values.max())}",
-        color = if (index != null) Ink else Muted, fontSize = 12.sp,
+        color = Ink, fontSize = 14.sp,
     )
     // Nemnegatív adatnál a skála nem megy nulla alá.
     val floor = if (min >= 0f) (min - range * 0.04f).coerceAtLeast(0f) else min - range * 0.04f
@@ -265,7 +265,10 @@ private fun LineCanvas(
             },
             // Egy ujjal húzva nagyítva is az érték látszik.
             onDrag = { _, _, at -> picked = indexAt(at) },
-            onTap = { picked = indexAt(it) },
+            onTap = {},
+            // Csak érintés közben mutat egy pontot; elengedve újra min · átlag · max.
+            onPress = { picked = indexAt(it) },
+            onRelease = { picked = null },
         )
     ) {
         val top = plotTop()

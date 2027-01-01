@@ -155,7 +155,9 @@ class Track(val sport: Sport, val start: Long, val weight: Int = 75) {
             maxGradeUp = maxOf(maxGradeUp, it)
             maxGradeDown = minOf(maxGradeDown, it)
         }
-        val power = power(sport, speed, grade ?: 0.0, weight).takeIf { speed > 0.5f } ?: power(sport, 0f, 0.0, weight)
+        val wheel = power(sport, speed, grade ?: 0.0, weight).takeIf { speed > 0.5f } ?: power(sport, 0f, 0.0, weight)
+        // E-bike-on a saját teljesítmény számít: ebből lesz a watt, a VO₂max és a kalória.
+        val power = if (wheel != null && sport == Sport.BIKE && Bike.type == 0) riderPower(wheel, speed, Bike.assist) else wheel
         if (power != null) watts.add(seconds to power)
         wattsAt.add(power?.roundToInt())
         marks[marks.lastIndex] = marks.last().copy(power = power)

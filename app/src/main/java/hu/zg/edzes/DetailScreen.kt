@@ -62,7 +62,7 @@ fun DetailScreen(w: Workout, measured: Detail?, loading: Boolean, zone: ZoneId, 
             }
         }
         item {
-            // Minden aktivitásnál ugyanaz a négy fő szám.
+            // A fő számok, mindig ugyanabban a sorrendben.
             Panel {
                 val average = if (w.seconds > 0 && w.meters > 0) "%.1f".format(locale, w.meters / w.seconds * 3.6) else "–"
                 Row {
@@ -78,6 +78,26 @@ fun DetailScreen(w: Workout, measured: Detail?, loading: Boolean, zone: ZoneId, 
                     )
                     Stat(tr("Átlagpulzus", "Avg HR"), w.heartRate?.toString() ?: "–", Modifier.weight(1f), "bpm")
                 }
+                val samples = detail?.samples.orEmpty()
+                val top = samples.mapNotNull { it.altitude }.maxOrNull()
+                val cadence = samples.mapNotNull { it.cadence }.filter { it > 0 }.takeIf { it.isNotEmpty() }?.average()
+                val power = samples.mapNotNull { it.power }.takeIf { it.isNotEmpty() }?.average()
+                val degrees = samples.mapNotNull { it.temperature }.takeIf { it.isNotEmpty() }?.average()
+                Spacer(Modifier.height(14.dp))
+                Row {
+                    Stat(tr("Emelkedés", "Ascent"), w.ascent?.let { "%.0f".format(locale, it) } ?: "–", Modifier.weight(1f), "m")
+                    Stat(tr("Max. magasság", "Max altitude"), top?.let { "%.0f".format(locale, it) } ?: "–", Modifier.weight(1f), "m")
+                }
+                Spacer(Modifier.height(14.dp))
+                Row {
+                    Stat("Cadence", cadence?.let { "%.0f".format(locale, it) } ?: "–", Modifier.weight(1f), tr("/perc", "rpm"))
+                    Stat(tr("Teljesítmény", "Power") + if (detail?.powerEstimated == true) tr(" (becs.)", " (est.)") else "", power?.let { "%.0f".format(locale, it) } ?: "–", Modifier.weight(1f), "W")
+                }
+                Spacer(Modifier.height(14.dp))
+                Row {
+                    Stat(tr("Hőmérséklet", "Temperature"), degrees?.let { "%.1f".format(locale, it) } ?: "–", Modifier.weight(1f), if (degrees == null) "" else "°C")
+                    Spacer(Modifier.weight(1f))
+                }
             }
         }
         if (detail == null) {
@@ -92,10 +112,12 @@ fun DetailScreen(w: Workout, measured: Detail?, loading: Boolean, zone: ZoneId, 
             }
         } else {
             val points = detail.samples.mapNotNull { s -> if (s.lat != null && s.lon != null) s.lat to s.lon else null }
+            val efforts = bestEfforts(marks(detail.samples))
+            if (efforts.isNotEmpty()) item { Efforts(efforts, w.sport) }
             if (points.size > 1) item {
                 Panel {
                     Label(tr("Útvonal", "Route"))
-                    RouteMap(points, w.sport.color, speeds = detail.samples.filter { it.lat != null && it.lon != null }.map { it.speed })
+                    RouteMap(points, w.sport.color, speeds = detail.samples.filter { it.lat != null && it.lon != null }.map { it.speed }, controls = true)
                 }
             }
 
@@ -126,7 +148,7 @@ fun DetailScreen(w: Workout, measured: Detail?, loading: Boolean, zone: ZoneId, 
             }
             val hits = detail.samples.mapNotNull { s -> s.impact?.let { it to (s.time ?: 0f) } }
             if (hits.isNotEmpty()) {
-                chart(tr("Ütés (max ", "Impact (max ") + "%.1f G)".format(locale, hits.maxOf { it.first }), hits.map { it.first }, Color(0xFFE5383B), hits.map { it.second }, null, peaks = true) { "%.1f G".format(locale, it) }
+                chart(tr("Rázkódás (max ", "Impact (max ") + "%.1f G)".format(locale, hits.maxOf { it.first }), hits.map { it.first }, Color(0xFFE5383B), hits.map { it.second }, null, peaks = true) { "%.1f G".format(locale, it) }
             }
             val estimated = if (detail.powerEstimated) tr(" (becs.)", " (est.)") else ""
             sensor(tr("Teljesítmény", "Power") + estimated, Color(0xFFFF00FF), "W", 0, null) { it.power }
@@ -175,8 +197,6 @@ fun DetailScreen(w: Workout, measured: Detail?, loading: Boolean, zone: ZoneId, 
         }
         if (detail != null) {
             val track = marks(detail.samples)
-            val efforts = bestEfforts(track)
-            if (efforts.isNotEmpty()) item { Efforts(efforts, w.sport) }
             biggestClimb(track)?.let { item { ClimbPanel(it, w.sport) } }
             val rows = lapRows(detail)
             if (rows.isNotEmpty()) item {

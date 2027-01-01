@@ -25,6 +25,10 @@ object Bike {
     var type by mutableStateOf(0)
     var weight by mutableStateOf(24)
     var surface by mutableStateOf(2)
+    /** E-bike rásegítés: 0 ki, 1 Eco, 2 Tour, 3 eMTB, 4 Turbo. */
+    var assist by mutableStateOf(3)
+    /** A motor 25 km/h-nál letilt-e (gyári e-bike). */
+    var limit by mutableStateOf(true)
     /** Gördülési ellenállás 29×2,25-ös terepgumival. */
     val rolling: Double get() = listOf(0.008, 0.015, 0.025, 0.045).getOrElse(surface) { 0.025 }
 }
@@ -108,6 +112,14 @@ class Settings(context: Context) {
     var bikeWeight: Int
         get() = prefs.getInt("bikeWeight$bike", if (bike == 0) prefs.getInt("bikeWeight", 24) else Bike.defaultWeights[bike])
         set(value) = prefs.edit().putInt("bikeWeight$bike", value.coerceIn(6, 40)).apply()
+
+    var assist: Int
+        get() = prefs.getInt("assist", 3)
+        set(value) = prefs.edit().putInt("assist", value.coerceIn(0, 4)).apply()
+
+    var assistLimit: Boolean
+        get() = prefs.getBoolean("assistLimit", true)
+        set(value) = prefs.edit().putBoolean("assistLimit", value).apply()
 
     var surface: Int
         get() = prefs.getInt("surface", 2)

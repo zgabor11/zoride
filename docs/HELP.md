@@ -1,97 +1,68 @@
-# 🆘 Súgó és gyakori kérdések
+# 🆘 Help and FAQ
 
-[⬅️ Vissza](../README.md) · [📖 Útmutató](USER_GUIDE.md)
+[⬅️ Back](../README.md) · [🇭🇺 Magyar](hu/HELP.md) · [📖 User guide](USER_GUIDE.md)
 
-## ⌚ Óra
+<details><summary><b>💓 No heart rate from the watch</b></summary>
 
-<details><summary><b>💓 Nem jön pulzus a telefonra</b></summary>
-
-1. Nyisd meg az órán a ZoRide-ot.
-2. Ellenőrizd a Bluetooth-kapcsolatot a Garmin Connectben.
-3. Ha jön adat, az **Edzés** fülön megjelenik „Az óráról élőben” panel.
+Open ZoRide on the watch and check the Bluetooth link in Garmin Connect. When data arrives, a live panel appears on the Workout tab.
 </details>
 
-<details><summary><b>🔦 Kialszik a világítás</b></summary>
+<details><summary><b>🔦 The watch light goes off</b></summary>
 
-Az appban: UP hosszan → **Light: always**. Az órán: Settings → System → Backlight (fényerő, időkorlát, csuklómozdulat). A folyamatos világítás többet fogyaszt.
+In the watch app: long UP → **Light: always**. On the watch: Settings → System → Backlight. Constant light drains the battery.
 </details>
 
-<details><summary><b>🔁 Frissítés után is a régi verzió fut</b></summary>
+<details><summary><b>🗺️ Blank map</b></summary>
 
-A Store-ban legyen jóváhagyva a nagyobb verziószám. Frissíts a Connect IQ appban, vagy töröld és telepítsd újra, majd szinkronizálj.
+Check the connection and that offline mode is not selected. Tap the error to retry.
 </details>
 
-## 🗺️ Térkép
+<details><summary><b>⏳ Waiting for GPS</b></summary>
 
-<details><summary><b>Üres vagy hiányos a térkép</b></summary>
-
-Ellenőrizd a netet, és hogy nincs-e 🟠 offline módban. A hibaüzenetre koppintva újrapróbálja.
+Go under open sky and wait up to a minute.
 </details>
 
-<details><summary><b>Sok mobiladatot használ?</b></summary>
+<details><summary><b>🔋 Recording stops in the background</b></summary>
 
-Válaszd a 🟢 takarékos módot, vagy töltsd le az útvonalat előre.
+Exclude ZoRide from battery optimisation.
 </details>
 
-<details><summary><b>Nem látom a ◎ gombot</b></summary>
+<details><summary><b>⚡ Power looks too high</b></summary>
 
-Csak akkor jelenik meg, ha elhúztad a térképet.
+Without a meter it is an estimate. Check weights and surface. On an e-bike it includes the motor.
 </details>
 
-## 🔴 Rögzítés
+<details><summary><b>👯 A workout appears twice</b></summary>
 
-<details><summary><b>„GPS-jel keresése”</b></summary>
-
-Menj szabad ég alá, és várj fél-egy percet.
+Merging needs nearly the same start and distance. Delete the spare one.
 </details>
 
-<details><summary><b>Leáll a rögzítés a háttérben</b></summary>
+<details><summary><b>🤖 The API key is rejected</b></summary>
 
-A telefon akkumulátor-beállításaiban vedd ki a ZoRide-ot az optimalizálás alól.
+Delete it in Settings and paste it again. Never share the key.
 </details>
 
-<details><summary><b>Furcsán magas a watt</b></summary>
+<details><summary><b>🧭 The map is turned and I want north back</b></summary>
 
-A watt becslés (ha nincs mérő). Ellenőrizd a testsúlyt, a kerékpár súlyát és a talajt. E-kerékpárnál a motor teljesítménye is benne van.
+Tap the compass button. While recording, a second tap switches between heading up and north up.
 </details>
 
-## 🔄 Adatok
+<details><summary><b>⌚ The Laps screen no longer counts kilometres</b></summary>
 
-<details><summary><b>Kétszer szerepel egy edzés</b></summary>
-
-Az összevonás a közel azonos kezdést és távot nézi. Nagy eltérésnél mindkettő marad; a fölöslegeset törölheted.
+After the first BACK press during an activity only your own laps are listed. The next activity starts with kilometre laps again.
 </details>
 
-<details><summary><b>Törlés után visszajön?</b></summary>
+<details><summary><b>⚖️ Bike weight differs between watch and phone</b></summary>
 
-Az importált törölt elemet az app megjegyzi. A Garmin Connectben az aktivitás megmarad.
+They are stored separately. On the watch: long UP → My setup → Bike weight.
 </details>
 
-<details><summary><b>Nem látszik alvás- vagy testadat</b></summary>
-
-Csak az jelenik meg, amihez van adat a Health Connectben vagy a Garminnál.
-</details>
-
-## 🤖 AI edző
-
-<details><summary><b>„Az API-kulcs nem jó”</b></summary>
-
-Töröld a Beállításban, és illeszd be újra. A kulcs `sk-ant-` kezdetű. Ne küldd el senkinek.
-</details>
-
-<details><summary><b>Mennyibe kerül?</b></summary>
-
-Kérésenként fizetsz az Anthropicnak; becslés szerint néhány cent. Csak gombnyomásra indul.
-</details>
-
-## 📖 Kisszótár
-
-| Fogalom | Jelentés |
+## 📖 Glossary
+| Term | Meaning |
 |---|---|
-| **FIT** | Garmin részletes edzésfájl-formátum |
-| **GPX** | útvonalfájl |
-| **VO₂max** | maximális oxigénfelvétel (itt becslés) |
-| **HRV** | szívverés-közök változékonysága |
-| **VAM** | emelkedési sebesség, m/óra |
-| **NP** | normalizált teljesítmény |
-| **Karvonen** | pulzuszóna a pulzustartalékból |
+| FIT | Garmin's detailed activity file format |
+| GPX | route file |
+| VO₂max | maximal oxygen uptake (estimated here) |
+| HRV | variation between heartbeats |
+| VAM | climbing speed, metres per hour |
+| NP | normalised power |

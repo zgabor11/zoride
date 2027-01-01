@@ -1,2 +1,5 @@
 project.manifest = manifest.xml
 project.typecheck = 0
+# A nagy kijelzos orak a felnagyito rajzreteget kapjak, a fenix 3 HR nem fizet erte memoriat.
+base.excludeAnnotations = small
+fenix3_hr.excludeAnnotations = big

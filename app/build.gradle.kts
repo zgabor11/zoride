@@ -1,3 +1,6 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -15,6 +18,19 @@ android {
         // A kódszám minden fordításnál nő, így az újabb APK mindig frissítésnek számít.
         versionCode = (System.currentTimeMillis() / 60_000).toInt()
         versionName = "2.4"
+    }
+
+    // A kiadási aláírókulcs a tárolón kívül van; nélküle a release aláírás nélkül készül.
+    val keys = File(System.getProperty("user.home"), "Android/zoride-release/keystore.properties")
+    if (keys.exists()) {
+        val p = Properties().apply { keys.inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = File(p.getProperty("storeFile"))
+            storePassword = p.getProperty("storePassword")
+            keyAlias = p.getProperty("keyAlias")
+            keyPassword = p.getProperty("keyPassword")
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
     }
 
     buildFeatures { compose = true }

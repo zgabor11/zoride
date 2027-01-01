@@ -79,9 +79,19 @@ class MetricsTest {
         val samples = (0 until 60).map { Sample(null, 5f, 100f + it * 0.25f, null, null, null, it.toFloat(), distance = it * 5f) }
         assertEquals(5f, gradeCurve(samples)[30]!!, 0.01f)
         assertNull(gradeCurve(samples)[5])
-        val detail = withEstimatedPower(Detail(Workout(0, Sport.BIKE, 295.0, 60, null, null), emptyList(), emptyList(), samples), 75)
-        assertTrue(detail.powerEstimated)
-        assertTrue(detail.samples[30].power!! > 200f)
+        val ride = Detail(Workout(0, Sport.BIKE, 295.0, 60, null, null), emptyList(), emptyList(), samples)
+        val type = Bike.type
+        try {
+            Bike.type = 1
+            val detail = withEstimatedPower(ride, 75)
+            assertTrue(detail.powerEstimated)
+            assertTrue(detail.samples[30].power!! > 200f)
+            // E-bike-on a motor része nem számít bele.
+            Bike.type = 0
+            assertTrue(withEstimatedPower(ride, 75).samples[30].power!! < detail.samples[30].power!!)
+        } finally {
+            Bike.type = type
+        }
         assertEquals(listOf(100f, 150f), runningAverage(listOf(100f, 200f)))
     }
 

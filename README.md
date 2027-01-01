@@ -1,135 +1,119 @@
 <div align="center">
 
-**🇭🇺 Magyar** · [🇬🇧 English](README.en.md)
+**🇬🇧 English** · [🇭🇺 Magyar](README.hu.md)
 
 <img src="store/ZoRide-ikon.png" width="120" alt="ZoRide">
 
 # 🚵‍♂️ ZoRide
 
-### Rögzítsd. Kövesd. Értsd meg.
+### Record it. Follow it. Understand it.
 
-**Edzésrögzítő és elemző Androidra, élő társalkalmazással a Garmin fenix 3 HR órán**
+**Workout recorder and analyser for Android, with a live companion app for the Garmin fenix 3 HR**
 
 ![Android](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
 ![Monkey C](https://img.shields.io/badge/Monkey%20C-CIQ%201.4-000000)
-![Claude](https://img.shields.io/badge/AI%20edz%C5%91-Claude%20Opus%205.6-D97757)
+![Claude](https://img.shields.io/badge/AI%20coach-Claude%20Opus%205.6-D97757)
 ![Offline](https://img.shields.io/badge/offline-first-17B35A)
-![Nyelv](https://img.shields.io/badge/nyelv-HU%20%7C%20EN-1E88FF)
 
 </div>
 
 ---
 
-## 📑 Tartalom
+## 📸 Screenshots
 
-- [Miért ZoRide?](#-miért-zoride)
-- [Funkciók](#-funkciók)
-- [Az óra](#-az-óra)
-- [Dokumentáció](#-dokumentáció)
-- [Gyors indulás](#-gyors-indulás)
-- [Adatvédelem](#-adatvédelem)
-- [Korlátok](#-korlátok)
+### 📱 Phone
 
-## 📸 Képernyőképek
+| Home | Recording | Activity in the log |
+|:---:|:---:|:---:|
+| <img src="docs/img/dashboard.png" width="250" alt="Home screen"> | <img src="docs/img/recording.png" width="250" alt="Recording screen"> | <img src="docs/img/detail.png" width="250" alt="Activity details"> |
 
-| Kezdőlap | Rögzítés | Elemzés | Beállítás (angolul) |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/img/dashboard.png" width="200"> | <img src="docs/img/recording.png" width="200"> | <img src="docs/img/load.png" width="200"> | <img src="docs/img/settings-en.png" width="200"> |
+| Chart, full screen | Load and recovery | Settings |
+|:---:|:---:|:---:|
+| <img src="docs/img/fullchart.png" width="250" alt="Full screen chart"> | <img src="docs/img/load.png" width="250" alt="Load estimate"> | <img src="docs/img/settings-en.png" width="250" alt="Settings"> |
 
-*A képek kitalált mintaadatokkal készültek; a térképháttér szándékosan üres.*
+### ⌚ Watch (fenix 3 HR)
 
-## 💡 Miért ZoRide?
+<img src="docs/img/watch-screens.png" width="732" alt="Main, now/average/max, terrain, laps, motion and reserves screens">
 
-Egy régebbi, de jó órából (fenix 3 HR) és egy Android telefonból teljes edzésrendszer lesz:
+*All pictures show made-up sample data; the phone map background is intentionally blank.*
 
-- 🆓 **Nincs előfizetés** és nincs saját szerver.
-- 📱 **A telefon a nagy kijelző:** térkép, útvonal, élő grafikonok.
-- ⌚ **Az óra a mérő:** csuklópulzus, saját FIT rögzítés.
-- 🗃️ **Egy helyen a múlt:** Garmin, Health Connect és régi exportfájlok.
-- 🚲 **E-MTB-re szabva:** kerékpársúly, talajtípus, emelkedők, ütésmérés.
+## 💡 Why ZoRide?
 
-## 🌟 Funkciók
+An older but good watch (fenix 3 HR) plus an Android phone becomes a complete training system:
 
-### 🔴 Rögzítés
-- Kerékpár, futás, séta/túra és autó mód
-- Fut kikapcsolt képernyőnél is, megszakadás után a felvételt visszaállítja
-- Automatikus szünet lassú haladásnál
-- Sebesség, idő, táv, átlag, pulzus, watt, fordulat/lépés
-- Emelkedés, ereszkedés, magasság, gyorsulás, lassulás, ütés (G)
-- Kalória, zsír- és szénhidrátbecslés, hőmérséklet
-- Élő grafikonok, köztük **fittség** (watt / szívverés)
-- Talajtípus menet közben váltható
+- 🆓 No subscription and no server of its own
+- 📱 The phone is the big screen: map, route, live charts
+- ⌚ The watch measures: wrist heart rate, its own FIT recording
+- 🗃️ Your past in one place: Garmin, Health Connect and old export files
+- 🚲 Built around an e-MTB: bike weight, surface, climbs, impacts
 
-### 🗺️ Térkép és útvonal
-- Kerékpáros **CyclOSM** térkép ösvényekkel és szintvonalakkal
-- Három mód: ⚪ részletes, 🟢 takarékos, 🟠 offline
-- GPX útvonal, fordított irányban is
-- Meredekség szerint színezett magassági profil
-- Következő emelkedő, hátralévő táv és szint, várható érkezés
-- Letérés-jelzés vörös kerettel, kanyarnyilak
-- Útvonal küldése az órára, térkép előre letöltése
+## 🌟 Features
 
-### 🔄 Adatok
-- Health Connect szinkron
-- FIT, FIT.GZ, CSV és ZIP import (Garmin és Strava export is)
-- Garmin Personal API: új aktivitások, címek, alvás, napi adatok, VO₂max
-- Duplikátumok összevonása
-- Átnevezés, csillagozás, törlés
+### 🔴 Recording
+- Cycling, running, walking/hiking and car modes
+- Keeps recording with the screen off; recovers an interrupted recording
+- Auto pause, live charts, fitness trend (watts per heartbeat)
+- Speed, time, distance, heart rate, power, cadence, climb, acceleration, impact (G)
+- E-bike assist level (Off, Eco, Tour, eMTB, Turbo) selectable while riding; power and VO₂max follow it
+- Strong start, pause and stop buttons; the pause message replaces the title, so no number moves
 
-### 📊 Elemzés
-- Évek, hónapok és hetek összevetése
-- Rekordok és legjobb szakaszok (1–40 km)
-- Terhelés és regeneráció, nyugalmi HRV
-- Alvás és testösszetétel
-- Heti terv pulzustartományokkal
-- 🤖 **AI edző:** összegzés, elemzés, 7 napos javaslat
+### 🗺️ Map and route
+- CyclOSM cycling map with trails and contour lines
+- Three modes: ⚪ detailed, 🟢 data saver, 🟠 offline
+- GPX routes (also reversed), grade-coloured elevation profile
+- Turn every map with two fingers; the compass button sets it back
+- Next climb, distance and ascent left, arrival time, off-route warning
 
-### 🎨 Megjelenés
-Sötét és világos téma · öt kiemelőszín · magyar és angol · km vagy mérföld · kg vagy lb
+### 🔄 Data
+- Health Connect sync; FIT, FIT.GZ, CSV and ZIP import
+- Garmin Personal API: activities, titles, sleep, daily data, VO₂max
+- Duplicate merging, renaming, starring, deleting
 
-## ⌚ Az óra
+### ⌚ Watch app
+- fenix 3 HR, fenix 8 47 mm and fenix 9 Pro Solar 51 mm (the last two in the simulator only)
+- Small number beside the heart rate: its average; small number beside the speed: the last full kilometre
+- Time of day and watch battery next to the workout time
+- Seven screens with large coloured numbers; manual laps on BACK
+- Estimated e-bike battery and range, sunset countdown, distance and direction back to the start
 
-| Elem | Leírás |
-|---|---|
-| 📟 Több adatlap | idő, táv, sebesség, pulzus, watt, emelkedés, VAM, G, lépés |
-| 🧩 Állítható mezők | a fő képernyő hét helye sportáganként |
-| 🧭 Útvonal | a telefonról küldött vonal és a letérés |
-| ⏱️ Körök | kilométerenként vagy mérföldenként |
-| 💤 Összegző | mentés után eredmény és becsült pihenőidő |
-| 📡 Élő kapcsolat | adatküldés a telefonra Connect IQ-n |
+### 📊 Analysis
+- The log opens with the key numbers and best efforts, then the map and charts
+- Charts show min · average · max; touch to read a single point
+- Year, month and week comparisons, records and best efforts
+- Load and recovery, sleep, body composition, weekly plan
+- 🤖 AI coach: summary, analysis and a 7-day suggestion
 
-## 📚 Dokumentáció
+### 🎨 Look
+Dark and light theme · five highlight colours · Hungarian and English · km or miles · kg or lb
 
-| Dokumentum | Kinek? |
-|---|---|
-| 📖 [Felhasználói útmutató](docs/USER_GUIDE.md) | aki használja |
-| 🆘 [Súgó és GYIK](docs/HELP.md) | ha valami nem megy |
-| ✅ [Követelmények](docs/REQUIREMENTS.md) | mit kell tudnia |
-| 🛠️ [Műszaki dokumentáció](docs/DOCUMENTATION.md) | aki fejleszti |
+## 📚 Documentation
 
-## 🚀 Gyors indulás
+- 📖 [User guide](docs/USER_GUIDE.md)
+- 🆘 [Help and FAQ](docs/HELP.md)
+- ✅ [Requirements](docs/REQUIREMENTS.md)
+- 🛠️ [Technical documentation](docs/DOCUMENTATION.md)
+
+## 🚀 Quick start
 
 ```bash
-git clone <ez a tár>
-cd zoride
 gradle testDebugUnitTest assembleDebug lintDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Utána: **Beállítás** → testsúly és pulzusértékek → **Edzés** → **● Indítás**.
+Then: **Settings** → weight and heart rate values → **Workout** → **Start**.
 
-## 🔒 Adatvédelem
+## 🔒 Privacy
 
-Az edzésadatok a telefonon maradnak. Nincs reklám és követés. Kifelé csak a térképcsempék, a hőmérséklet-lekérés és az általad bekapcsolt szolgáltatások (Garmin, Claude) forgalma megy. Részletek: [adatforgalom](docs/DOCUMENTATION.md#-külső-szolgáltatások-és-adatforgalom).
+Workout data stays on the phone. No ads, no tracking. Only map tiles, the temperature lookup and the services you turn on (Garmin, Claude) go out. See [data flows](docs/DOCUMENTATION.md#-external-services).
 
-## ⚠️ Korlátok
+## ⚠️ Limits
 
-- A watt, kalória, VO₂max, terhelés és pihenőidő **becslés**, nem mérés és nem orvosi adat.
-- Az órás app csak **fenix 3 HR**-re készült.
-- A Garmin Personal API személyes, nem kereskedelmi használatra szól.
-- Személyes projekt, garancia nélkül. Nem áll kapcsolatban a Garminnal, a Garmin nem támogatja és nem hagyta jóvá. A Garmin és a fenix a Garmin Ltd. vagy leányvállalatai védjegye.
+- Power, calories, VO₂max, load and recovery time are **estimates**, not medical data.
+- The watch app is used on the **fenix 3 HR**; fenix 8 47 mm and fenix 9 Pro Solar 51 mm have only been tried in the simulator.
+- The Garmin Personal API is for personal, non-commercial use.
+- Personal project, no warranty. Not affiliated with, sponsored or endorsed by Garmin. Garmin and fenix are trademarks of Garmin Ltd. or its subsidiaries.
 
-## 📄 Licenc
+## 📄 License
 
-[MIT](LICENSE). A licenc csak a saját kódra vonatkozik; a Garmin SDK-k és a térképadatok a saját feltételeik szerint használhatók.
+[MIT](LICENSE). It covers this repository's own code only; the Garmin SDKs and map data are subject to their own terms.

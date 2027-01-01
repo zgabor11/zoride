@@ -1,3 +1,4 @@
+using Toybox.Time;
 using Toybox.Activity;
 using Toybox.ActivityRecording as Recording;
 using Toybox.Application as App;
@@ -34,6 +35,7 @@ class LiveApp extends App.AppBase {
     var saved = false;
     // Lapozas, utvonal (tizedfok) es az utolso km-korok [sorszam, mp, watt].
     var page = 0;
+    // A megtett utvonal fokok szazezredeben: a tizedes tort pontonkent ket objektum, betelne toluk a memoria.
     var lats = [];
     var lons = [];
     var splits = [];
@@ -54,6 +56,13 @@ class LiveApp extends App.AppBase {
     hidden var burnSamples = [];
     hidden var lapCount = 0;
     hidden var lapStart = 0;
+    hidden var lapMeters = 0.0;
+    // Az utolso teljes kilometer (merfold) atlagsebessege m/s-ban.
+    var lastUnit = null;
+    hidden var units = 0;
+    hidden var unitStart = 0;
+    // Az elso BACK gombnyomas utan csak kezi korok vannak.
+    var manual = false;
     hidden var lapPower = 0.0;
     hidden var lapSamples = 0;
     hidden var baseDistance = null;
@@ -106,6 +115,9 @@ class LiveApp extends App.AppBase {
     var maxDown = null;
     hidden var startSteps = 0;
     var temperature = null;
+    // A motor eddig felhasznalt energiaja (Wh, becsles) es a mostani teljesitmenye.
+    var motorWh = 0.0;
+    hidden var motorNow = 0.0;
     var left = 0.0;
     var heading = 1;
     hidden var planMeters = [];
@@ -406,7 +418,7 @@ class LiveApp extends App.AppBase {
         return powerCount == 0 ? null : powerSum / powerCount;
     }
 
-    hidden function compass(x, y) {
+    function compass(x, y) {
         var names = [ "N", "NE", "E", "SE", "S", "SW", "W", "NW" ];
         var ns = y > 0 ? 0 : 4;
         var ax = x.abs();
@@ -442,6 +454,43 @@ class LiveApp extends App.AppBase {
         var rest = setting("restHeart", 60);
         var range = setting("maxHeart", 190) - rest;
         return (rate - rest) / (range < 1 ? 1.0 : range.toFloat());
+    }
+
+    function assistNames() {
+        return [ "off", "eco", "tour", "emtb", "turbo" ];
+    }
+
+    // E-bike-on a kerekpares resze; ugyanaz a szamitas, mint a telefonon.
+    function riderPower(need, speed) {
+        motorNow = 0.0;
+        if (need <= 0) {
+            return 0.0;
+        }
+        var mode = setting("assist", 3);
+        var kmh = speed * 3.6;
+        var help = setting("limit", 1) == 1 ? (27 - kmh) / 2.0 : 1.0;
+        help = mode == 0 || help < 0 ? 0.0 : (help > 1 ? 1.0 : help);
+        var total = need + (8 + 0.6 * kmh) * (1 - help);
+        var peak = mode == 1 ? 150 : (mode == 2 ? 300 : 600);
+        var low = 0.0;
+        var high = total.toFloat();
+        for (var i = 0; i < 14; i++) {
+            var rider = (low + high) / 2;
+            var support = mode == 0 ? 0.0 : (mode == 1 ? 0.5 : (mode == 2 ? 1.2 : 3.0));
+            if (mode == 3) {
+                var part = (rider - 50) / 150.0;
+                support = 1.2 + 1.8 * (part < 0 ? 0.0 : (part > 1 ? 1.0 : part));
+            }
+            var motor = support * rider;
+            motor = (motor > peak ? peak : motor) * help;
+            if (rider + motor < total) {
+                low = rider;
+            } else {
+                high = rider;
+            }
+        }
+        motorNow = total - high;
+        return high;
     }
 
     function recording() {
@@ -507,6 +556,7 @@ class LiveApp extends App.AppBase {
             smooth = null;
             powerSum = 0.0;
             powerCount = 0;
+            motorWh = 0.0;
             saved = false;
             maxPower = null;
             maxAltitude = null;
@@ -519,6 +569,11 @@ class LiveApp extends App.AppBase {
             splits = [];
             lapCount = 0;
             lapStart = 0;
+            lapMeters = 0.0;
+            manual = false;
+            lastUnit = null;
+            units = 0;
+            unitStart = 0;
             lapPower = 0.0;
             lapSamples = 0;
             shownImpact = 0.0;
@@ -549,10 +604,48 @@ class LiveApp extends App.AppBase {
     }
 
     function lap() {
-        if (recording()) {
-            session.addLap();
-            buzz();
+        var info = Activity.getActivityInfo();
+        if (recording() && info.timerTime != null) {
+            if (!manual) {
+                manual = true;
+                splits = [];
+                lapCount = 0;
+            }
+            cut(info);
+            var split = splits[splits.size() - 1];
+            notice = "Lap " + split[0] + "  " + minutes(split[1]);
+            noticeLeft = 3;
+            Ui.requestUpdate();
         }
+    }
+
+    function minutes(seconds) {
+        return (seconds / 60).format("%d") + ":" + (seconds % 60).format("%02d");
+    }
+
+    // A futo kor ideje masodpercben es hossza meterben.
+    function current() {
+        var info = Activity.getActivityInfo();
+        var time = info.timerTime == null ? 0 : (info.timerTime - lapStart) / 1000;
+        var meters = info.elapsedDistance == null ? 0.0 : info.elapsedDistance - lapMeters;
+        return [ time, meters ];
+    }
+
+    // Lezarja a futo kort, es ujat kezd.
+    hidden function cut(info) {
+        var lap = current();
+        lapCount++;
+        var watts = lapSamples == 0 ? null : (lapPower / lapSamples).toNumber();
+        splits.add([ lapCount, lap[0], watts, lap[1] ]);
+        if (splits.size() > 5) {
+            splits = splits.slice(1, null);
+        }
+        lapStart = info.timerTime;
+        lapMeters += lap[1];
+        lapPower = 0.0;
+        lapSamples = 0;
+        session.addLap();
+        buzz();
     }
 
     function save() {
@@ -610,7 +703,10 @@ class LiveApp extends App.AppBase {
         ticks++;
         // A rendszer par masodperc utan lekapcsolja, ezert ujra es ujra kerni kell.
         if (setting("backlight", 0) == 1 && Attention has :backlight) {
-            Attention.backlight(true);
+            try {
+                Attention.backlight(true);
+            } catch (e) {
+            }
         }
         if (exitIn > 0) {
             exitIn--;
@@ -774,7 +870,15 @@ class LiveApp extends App.AppBase {
             var slope = grade == null ? 0.0 : grade / 100.0;
             var rolling = [ 0.008, 0.015, 0.025, 0.045 ][setting("surface", 2)];
             var force = (weight() + bikeWeight()) * 9.81 * (rolling + slope) + 0.3 * speed * speed;
-            power = speed < 0.5 || force < 0 ? 0 : (force * speed / 0.95).toNumber();
+            var need = speed < 0.5 || force < 0 ? 0.0 : force * speed / 0.95;
+            if (setting("bike", 0) == 0) {
+                need = riderPower(need, speed);
+            }
+            power = need.toNumber();
+            // Masodpercenkent hivjuk; a motor es az elektronika hatasfoka kb. 75%.
+            if (setting("bike", 0) == 0 && recording()) {
+                motorWh += motorNow / 0.75 / 3600.0;
+            }
         } else if (speed != null && sport == 1) {
             power = (1.04 * weight() * speed).toNumber();
         } else if (speed != null && sport == 2) {
@@ -873,6 +977,13 @@ class LiveApp extends App.AppBase {
             estimate(info);
             track(info);
             autoLap(info);
+            if (info.elapsedDistance != null && info.timerTime != null && info.elapsedDistance >= (units + 1) * unit()) {
+                units++;
+                if (info.timerTime > unitStart) {
+                    lastUnit = unit() * 1000.0 / (info.timerTime - unitStart);
+                }
+                unitStart = info.timerTime;
+            }
         }
     }
 
@@ -907,12 +1018,14 @@ class LiveApp extends App.AppBase {
             return;
         }
         var at = info.currentLocation.toDegrees();
+        var lat = (at[0] * 100000).toNumber();
+        var lon = (at[1] * 100000).toNumber();
         var last = lats.size() - 1;
-        if (last >= 0 && (at[0] - lats[last]).abs() < 0.00009 && (at[1] - lons[last]).abs() < 0.00013) {
+        if (last >= 0 && (lat - lats[last]).abs() < 9 && (lon - lons[last]).abs() < 13) {
             return;
         }
-        lats.add(at[0]);
-        lons.add(at[1]);
+        lats.add(lat);
+        lons.add(lon);
         if (lats.size() > 120) {
             var a = [];
             var b = [];
@@ -927,21 +1040,9 @@ class LiveApp extends App.AppBase {
 
     // Kilometerenkent uj kor, igy a Garmin Connect is mutatja a reszidoket.
     hidden function autoLap(info) {
-        if (info.elapsedDistance == null || info.timerTime == null || info.elapsedDistance < (lapCount + 1) * unit()) {
-            return;
+        if (!manual && info.elapsedDistance != null && info.timerTime != null && info.elapsedDistance >= (lapCount + 1) * unit()) {
+            cut(info);
         }
-        lapCount++;
-        var seconds = (info.timerTime - lapStart) / 1000;
-        var watts = lapSamples == 0 ? null : (lapPower / lapSamples).toNumber();
-        splits.add([ lapCount, seconds, watts ]);
-        if (splits.size() > 5) {
-            splits = splits.slice(1, null);
-        }
-        lapStart = info.timerTime;
-        lapPower = 0.0;
-        lapSamples = 0;
-        session.addLap();
-        buzz();
     }
 
     function values() {
@@ -1015,7 +1116,8 @@ class LiveView extends Ui.View {
         View.initialize();
     }
 
-    function onUpdate(dc) {
+    function onUpdate(screen) {
+        var dc = canvas(screen);
         var app = App.getApp();
         var data = app.values();
         var w = dc.getWidth();
@@ -1042,7 +1144,7 @@ class LiveView extends Ui.View {
             } else if (app.page == 5) {
                 motion(dc, app);
             } else if (app.page == 6) {
-                body(dc, app);
+                reserves(dc, app);
             } else {
                 map(dc, app, data);
             }
@@ -1067,24 +1169,48 @@ class LiveView extends Ui.View {
         text(dc, cx, 1, Gfx.FONT_XTINY, Gfx.COLOR_WHITE, state);
         var seconds = data["time"] == null || app.session == null ? 0 : data["time"] / 1000;
         var clock = (seconds / 3600).format("%d") + ":" + (seconds / 60 % 60).format("%02d") + ":" + (seconds % 60).format("%02d");
-        big(dc, cx, 12, ink(app), clock, w, Gfx.FONT_NUMBER_MILD);
+        big(dc, cx, 11, ink(app), clock, w, Gfx.FONT_NUMBER_MILD);
+        // Az ido ket oldalan az ora es a toltottseg.
+        var now = System.getClockTime();
+        text(dc, w * 23 / 100, 22, Gfx.FONT_XTINY, soft(app), now.hour.format("%d") + ":" + now.min.format("%02d"));
+        text(dc, w * 77 / 100, 22, Gfx.FONT_XTINY, soft(app), System.getSystemStats().battery.format("%.0f") + "%");
 
         // Felso ket mezo.
         for (var i = 0; i < 2; i++) {
             var id = app.field(i);
             var x = w * (i == 0 ? 29 : 71) / 100;
             big(dc, x, 42, color(app, id), value(app, data, id), w * 40 / 100, Gfx.FONT_NUMBER_MILD);
-            text(dc, x, 76, Gfx.FONT_XTINY, soft(app), label(id));
+            text(dc, x, 76, Gfx.FONT_XTINY, soft(app), label(id).toLower());
         }
 
         // A ket legnagyobb mezo. Vilagos hatteren a szam fekete, az olvashato a legjobban.
-        line(dc, 45, w);
+        line(dc, 47, w);
         line(dc, 96, w);
         for (var i = 0; i < 2; i++) {
             var id = app.field(2 + i);
             var x = i == 0 ? w / 4 + 2 : w * 3 / 4 - 2;
             text(dc, x, 97, Gfx.FONT_XTINY, color(app, id), label(id));
-            big(dc, x, 112, app.light() ? Gfx.COLOR_BLACK : color(app, id), value(app, data, id), w / 2 - 6, Gfx.FONT_NUMBER_MEDIUM);
+            if (id == 0 && app.lastUnit != null) {
+                // Az utolso teljes kilometer atlaga a sebesseg mellett.
+                var edge = i == 0 ? 22 : w - 22;
+                text(dc, edge, 123, Gfx.FONT_XTINY, ink(app), app.speedText(app.lastUnit));
+            }
+            if (id == 2) {
+                // Az atlagpulzus kicsiben a pulzus mellett, a kor szele fele.
+                var average = Activity.getActivityInfo().averageHeartRate;
+                if (average != null && app.session != null) {
+                    var side = i == 0 ? 18 : w - 18;
+                    text(dc, side, 123, Gfx.FONT_XTINY, ink(app), average.toString());
+                }
+            }
+            var shift = id == 0 && app.lastUnit != null ? 10 : 0;
+            var room = w / 2 - 6;
+            if (shift != 0 && app.onFoot()) {
+                // A tempo ("12:30") szeles: kisebb szam, hogy a kis km-atlag elferjen mellette.
+                shift = 18;
+                room = 64;
+            }
+            big(dc, x + (i == 0 ? shift : -shift), 112, app.light() ? Gfx.COLOR_BLACK : color(app, id), value(app, data, id), room, Gfx.FONT_NUMBER_MEDIUM);
         }
         dc.setColor(Gfx.COLOR_DK_GRAY, Gfx.COLOR_TRANSPARENT);
         dc.drawLine(cx, 100, cx, 156);
@@ -1102,7 +1228,7 @@ class LiveView extends Ui.View {
     }
 
     hidden function label(id) {
-        var labels = [ "km/h", "km", "HEART", "AVG km/h", "CAD", "WATT", "GRADE",
+        var labels = [ "km/h", "km", "bpm", "AVG km/h", "CAD", "WATT", "GRADE",
             "ALT m", "ASC m", "KCAL", "MAX km/h", "AVG HR", "CLOCK" ];
         if (App.getApp().miles()) {
             labels[0] = "mph";
@@ -1160,6 +1286,29 @@ class LiveView extends Ui.View {
         return app.light() ? bright[id] : dark[id];
     }
 
+    hidden function tone(app, color) {
+        if (!app.light()) {
+            return color;
+        }
+        if (color == Gfx.COLOR_BLUE) {
+            return Gfx.COLOR_DK_BLUE;
+        }
+        if (color == Gfx.COLOR_GREEN) {
+            return Gfx.COLOR_DK_GREEN;
+        }
+        return color == Gfx.COLOR_YELLOW || color == Gfx.COLOR_ORANGE ? Gfx.COLOR_DK_RED : color;
+    }
+
+    // Szam nagy szambetuvel; betus ertek (pl. "NE", "DARK") a legnagyobb szovegbetuvel.
+    hidden function figure(dc, x, y, color, value, room) {
+        var code = value.toCharArray()[0];
+        var font = (code >= '0' && code <= '9') ? Gfx.FONT_NUMBER_MILD : Gfx.FONT_LARGE;
+        if (dc.getTextWidthInPixels(value, font) > room) {
+            font = Gfx.FONT_MEDIUM;
+        }
+        text(dc, x, y, font, color, value);
+    }
+
     hidden function soft(app) {
         return app.light() ? Gfx.COLOR_DK_GRAY : Gfx.COLOR_LT_GRAY;
     }
@@ -1170,12 +1319,22 @@ class LiveView extends Ui.View {
 
     hidden function text(dc, x, y, font, color, value) {
         dc.setColor(color, Gfx.COLOR_TRANSPARENT);
-        dc.drawText(x, y, font, value, Gfx.TEXT_JUSTIFY_CENTER);
+        stroke(dc, x, y, font, value, Gfx.TEXT_JUSTIFY_CENTER);
     }
 
+    // Vilagos hatteren a vekony betuk nehezen latszanak: egy pixellel eltolva ujra kirajzoljuk.
+    hidden function stroke(dc, x, y, font, value, justify) {
+        dc.drawText(x, y, font, value, justify);
+        if (App.getApp().light()) {
+            dc.drawText(x + 1, y, font, value, justify);
+        }
+    }
+
+    // Also sor: nagy szam, alatta kisbetus felirat.
     hidden function cell(dc, x, y, label, value, color, soft) {
-        text(dc, x, y, Gfx.FONT_SMALL, color, value);
-        text(dc, x, y + 18, Gfx.FONT_XTINY, soft, label);
+        var font = dc.getTextWidthInPixels(value, Gfx.FONT_NUMBER_MILD) > 50 || value.substring(0, 1).equals("+") ? Gfx.FONT_MEDIUM : Gfx.FONT_NUMBER_MILD;
+        text(dc, x, y - 4, font, color, value);
+        text(dc, x, y + 22, Gfx.FONT_XTINY, soft, label.toLower());
     }
 
     // Az adott szambetu, ha elfer; kulonben a kovetkezo kisebb.
@@ -1186,7 +1345,7 @@ class LiveView extends Ui.View {
             font = Gfx.FONT_NUMBER_MILD;
         }
         dc.setColor(color, Gfx.COLOR_TRANSPARENT);
-        dc.drawText(x, y + 20, font, value, Gfx.TEXT_JUSTIFY_CENTER | Gfx.TEXT_JUSTIFY_VCENTER);
+        stroke(dc, x, y + 20, font, value, Gfx.TEXT_JUSTIFY_CENTER | Gfx.TEXT_JUSTIFY_VCENTER);
     }
 
     hidden function line(dc, y, w) {
@@ -1198,7 +1357,7 @@ class LiveView extends Ui.View {
         return value == null ? "--" : (value * factor).format(format);
     }
 
-    // Parokba rendezett adatok: cim, ertek, cim, ertek.
+    // Parokba rendezett adatok: cim, ertek, cim, ertek, majd a ket ertek szine.
     hidden function pairs(dc, app, rows, top, step) {
         var w = dc.getWidth();
         for (var r = 0; r < rows.size(); r++) {
@@ -1209,35 +1368,116 @@ class LiveView extends Ui.View {
             for (var i = 0; i < 2; i++) {
                 var x = w * (i == 0 ? 30 : 70) / 100;
                 text(dc, x, y, Gfx.FONT_XTINY, soft(app), rows[r][i * 2]);
-                text(dc, x, y + 16, Gfx.FONT_MEDIUM, ink(app), rows[r][i * 2 + 1]);
+                figure(dc, x, y + 14, tone(app, rows[r][4 + i]), rows[r][i * 2 + 1], w * 38 / 100);
             }
         }
     }
 
-    // Kerekparnal: utes (a telefonrol) es gyorsulas / lassulas, most es max.
+    // Kerekparnal: utes (a telefonrol) es gyorsulas / lassulas tablazatban, most es max.
     hidden function motion(dc, app) {
+        var w = dc.getWidth();
         var now = app.shownAccel;
-        pairs(dc, app, [
-            [ "IMPACT G", app.shownImpact > 0 ? app.shownImpact.format("%.1f") : "--", "MAX G", app.topImpact > 0 ? app.topImpact.format("%.1f") : "--" ],
-            [ "ACCEL", (now > 0 ? now : 0.0).format("%.1f"), "MAX ACC", app.topAccel.format("%.1f") ],
-            [ "BRAKE", (now < 0 ? -now : 0.0).format("%.1f"), "MAX BRK", app.topBrake.format("%.1f") ]
-        ], 36, 48);
-        text(dc, dc.getWidth() / 2, 184, Gfx.FONT_XTINY, soft(app), "m/s2");
+        var columns = [ w * 56 / 100, w * 80 / 100 ];
+        text(dc, columns[0], 24, Gfx.FONT_XTINY, soft(app), "NOW");
+        text(dc, columns[1], 24, Gfx.FONT_XTINY, soft(app), "MAX");
+        var rows = [
+            [ "IMPACT G", app.shownImpact > 0 ? app.shownImpact.format("%.1f") : "--", app.topImpact > 0 ? app.topImpact.format("%.1f") : "--" ],
+            [ "ACCEL", (now > 0 ? now : 0.0).format("%.1f"), app.topAccel.format("%.1f") ],
+            [ "BRAKE", (now < 0 ? -now : 0.0).format("%.1f"), app.topBrake.format("%.1f") ]
+        ];
+        for (var r = 0; r < rows.size(); r++) {
+            var y = 50 + r * 44;
+            line(dc, y - 2, w);
+            var color = tone(app, [ Gfx.COLOR_RED, Gfx.COLOR_GREEN, Gfx.COLOR_ORANGE ][r]);
+            text(dc, w * 22 / 100, y + 11, Gfx.FONT_XTINY, color, rows[r][0]);
+            for (var i = 0; i < 2; i++) {
+                figure(dc, columns[i], y + 2, color, rows[r][i + 1], w * 24 / 100);
+            }
+        }
+        line(dc, 180, w);
+        text(dc, w / 2, 184, Gfx.FONT_XTINY, soft(app), "m/s2");
     }
 
-    // Kondicio es energia.
-    hidden function body(dc, app) {
+    // Tartalekok: e-bike akku es hatotav, hatralevo ut, napnyugta, ora toltottsege.
+    hidden function reserves(dc, app) {
+        var w = dc.getWidth();
         var info = Activity.getActivityInfo();
-        var average = info.calories == null || info.elapsedDistance == null || info.elapsedDistance < 200
-            ? null : info.calories * app.unit() / info.elapsedDistance;
+        var ebike = app.sport == 0 && app.setting("bike", 0) == 0;
+        var dist = info.elapsedDistance;
+        if (ebike) {
+            var capacity = app.setting("capacity", 625);
+            var rest = app.setting("charge", 100) * capacity / 100.0 - app.motorWh;
+            rest = rest < 0 ? 0.0 : rest;
+            var range = "--";
+            if (dist != null && dist >= 2000 && app.motorWh >= 2) {
+                var units = rest / app.motorWh * dist / app.unit();
+                range = "~" + (units > 999 ? 999 : units).format("%.0f") + " " + app.distanceUnit();
+            }
+            text(dc, w / 2, 3, Gfx.FONT_XTINY, soft(app), "E-BIKE (est.)");
+            text(dc, w * 33 / 100, 20, Gfx.FONT_MEDIUM, tone(app, Gfx.COLOR_GREEN), (rest * 100 / capacity).format("%.0f") + " %");
+            text(dc, w * 68 / 100, 20, Gfx.FONT_MEDIUM, tone(app, Gfx.COLOR_BLUE), range);
+            line(dc, 49, w);
+        }
+
+        var way = [ "TO START", "--", "DIRECTION", "--" ];
+        if (app.plan != null) {
+            var eta = "--";
+            if (info.averageSpeed != null && info.averageSpeed > 0.5) {
+                var when = System.getClockTime();
+                var minutes = when.hour * 60 + when.min + (app.left / info.averageSpeed / 60).toNumber();
+                eta = (minutes / 60 % 24).format("%d") + ":" + (minutes % 60).format("%02d");
+            }
+            way = [ "TO GO", (app.left / app.unit()).format("%.1f"), "ARRIVE", eta ];
+        } else if (app.here != null && app.lats.size() > 0) {
+            var x = (app.lons[0] / 100000.0 - app.here[1]) * 111320.0 * Math.cos(app.here[0] * Math.PI / 180);
+            var y = (app.lats[0] / 100000.0 - app.here[0]) * 110540.0;
+            way = [ "TO START", (Math.sqrt(x * x + y * y) / app.unit()).format("%.1f"), "DIRECTION", app.compass(x, y) ];
+        }
+        var rows = [
+            [ way[0], way[1], way[2], way[3], Gfx.COLOR_BLUE, Gfx.COLOR_ORANGE ],
+            [ "SUNSET IN", daylight(app), "WATCH %", System.getSystemStats().battery.format("%.0f"), Gfx.COLOR_YELLOW, Gfx.COLOR_GREEN ]
+        ];
+        pairs(dc, app, rows, ebike ? 50 : 36, ebike ? 49 : 55);
+
+        line(dc, 149, w);
         var clock = System.getClockTime();
-        var per = "/" + app.distanceUnit();
-        pairs(dc, app, [
-            [ "KCAL", number(info.calories, 1, "%d"), "VO2max", number(app.vo2, 1, "%.1f") ],
-            [ "KCAL" + per, number(app.burnNow, 1, "%.0f"), "AVG" + per, number(average, 1, "%.0f") ],
-            [ "MAX" + per, number(app.burnMax, 1, "%.0f"), "TEMP C", number(app.temperature, 1, "%.0f") ],
-            [ "AVG HR", number(info.averageHeartRate, 1, "%d"), "CLOCK", clock.hour.format("%d") + ":" + clock.min.format("%02d") ]
-        ], 22, 43);
+        text(dc, w / 2, 150, Gfx.FONT_NUMBER_MEDIUM, ink(app), clock.hour.format("%d") + ":" + clock.min.format("%02d"));
+        if (app.temperature != null) {
+            text(dc, w / 2, 195, Gfx.FONT_XTINY, soft(app), app.temperature.format("%.0f") + " C");
+        }
+    }
+
+    // Napnyugtaig hatralevo ido (o:pp) a helybol es a datumbol; sotetben "DARK".
+    hidden function daylight(app) {
+        if (app.here == null) {
+            return "--";
+        }
+        var now = Time.now().value();
+        var day = now / 86400 - 10957;
+        var lon = app.here[1];
+        var rad = Math.PI / 180;
+        var mean = 357.5291 + 0.98560028 * (day - lon / 360);
+        mean = (mean - 360 * (mean / 360).toNumber()) * rad;
+        var centre = 1.9148 * Math.sin(mean) + 0.02 * Math.sin(2 * mean);
+        var ecliptic = mean + (centre + 282.9372) * rad;
+        var transit = 0.0053 * Math.sin(mean) - 0.0069 * Math.sin(2 * ecliptic) - lon / 360;
+        var sine = Math.sin(ecliptic) * 0.39779;
+        var lat = app.here[0] * rad;
+        var cosine = (-0.01454 - Math.sin(lat) * sine) / (Math.cos(lat) * Math.sqrt(1 - sine * sine));
+        if (cosine < -1 || cosine > 1) {
+            return "--";
+        }
+        var half = Math.acos(cosine) / (2 * Math.PI);
+        var second = now % 86400;
+        var sunset = (43200 + (transit + half) * 86400).toNumber();
+        var sunrise = (43200 + (transit - half) * 86400).toNumber();
+        // A napkelte vagy napnyugta atnyulhat az UTC ejfelen, ezert a napkeltetol eltelt idot nezzuk.
+        var up = (second - sunrise + 172800) % 86400;
+        if (up >= sunset - sunrise) {
+            return "DARK";
+        }
+        var left = (sunset - sunrise - up) / 60;
+        return (left / 60).format("%d") + ":" + (left % 60).format("%02d");
     }
 
     // Mentes utan: osszesito, majd a becsult pihenoido.
@@ -1254,14 +1494,14 @@ class LiveView extends Ui.View {
         var time = (seconds / 3600).format("%d") + ":" + (seconds / 60 % 60).format("%02d") + ":" + (seconds % 60).format("%02d");
         text(dc, w / 2, 6, Gfx.FONT_XTINY, Gfx.COLOR_GREEN, "SAVED");
         var rows = [
-            [ "TIME", time, app.distanceUnit(), number(result["dist"], 1 / app.unit(), "%.2f") ],
-            [ "AVG", app.speedText(result["avg"]), "MAX", app.speedText(result["max"]) ],
-            [ "AVG HR", number(result["hr"], 1, "%d"), "MAX HR", number(result["maxHr"], 1, "%d") ],
-            [ "ASCENT", number(result["up"], 1, "%.0f"), "KCAL", number(result["kcal"], 1, "%d") ]
+            [ "TIME", time, app.distanceUnit(), number(result["dist"], 1 / app.unit(), "%.2f"), Gfx.COLOR_GREEN, Gfx.COLOR_ORANGE ],
+            [ "AVG", app.speedText(result["avg"]), "MAX", app.speedText(result["max"]), Gfx.COLOR_BLUE, Gfx.COLOR_BLUE ],
+            [ "AVG HR", number(result["hr"], 1, "%d"), "MAX HR", number(result["maxHr"], 1, "%d"), Gfx.COLOR_RED, Gfx.COLOR_RED ],
+            [ "ASCENT", number(result["up"], 1, "%.0f"), "KCAL", number(result["kcal"], 1, "%d"), Gfx.COLOR_ORANGE, Gfx.COLOR_PINK ]
         ];
-        pairs(dc, app, rows, 26, 42);
+        pairs(dc, app, rows, 22, 43);
         if (app.topImpact > 0) {
-            text(dc, w / 2, 194, Gfx.FONT_XTINY, soft(app), "MAX " + app.topImpact.format("%.1f") + " G");
+            text(dc, w / 2, 196, Gfx.FONT_XTINY, soft(app), "MAX " + app.topImpact.format("%.1f") + " G");
         }
     }
 
@@ -1278,7 +1518,7 @@ class LiveView extends Ui.View {
         var average = app.averagePower();
         var rows = [
             [ app.onFoot() ? "min/" + app.distanceUnit() : app.speedUnit(), app.speedText(data["spd"]), app.speedText(info.averageSpeed), app.speedText(info.maxSpeed), Gfx.COLOR_BLUE ],
-            [ "HEART", number(data["hr"], 1, "%d"), number(info.averageHeartRate, 1, "%d"), number(info.maxHeartRate, 1, "%d"), Gfx.COLOR_RED ],
+            [ "bpm", number(data["hr"], 1, "%d"), number(info.averageHeartRate, 1, "%d"), number(info.maxHeartRate, 1, "%d"), Gfx.COLOR_RED ],
             [ "WATT", number(data["pow"], 1, "%d"), number(average, 1, "%d"), number(app.maxPower, 1, "%d"), Gfx.COLOR_ORANGE ]
         ];
         for (var r = 0; r < rows.size(); r++) {
@@ -1287,8 +1527,7 @@ class LiveView extends Ui.View {
             text(dc, w / 2, y, Gfx.FONT_XTINY, rows[r][4], rows[r][0]);
             for (var i = 0; i < 3; i++) {
                 // Ha nem fer el az oszlopban, kisebb betu, hogy ne logjon a szomszedba.
-                var font = dc.getTextWidthInPixels(rows[r][i + 1], Gfx.FONT_MEDIUM) > w * 26 / 100 ? Gfx.FONT_SMALL : Gfx.FONT_MEDIUM;
-                text(dc, columns[i], y + 18, font, app.light() ? Gfx.COLOR_BLACK : (i == 0 ? rows[r][4] : ink(app)), rows[r][i + 1]);
+                figure(dc, columns[i], y + 15, app.light() ? Gfx.COLOR_BLACK : (i == 0 ? rows[r][4] : ink(app)), rows[r][i + 1], w * 27 / 100);
             }
         }
         text(dc, w / 2, 192, Gfx.FONT_XTINY, soft(app),
@@ -1301,13 +1540,13 @@ class LiveView extends Ui.View {
         var w = dc.getWidth();
         var descent = info has :totalDescent ? info.totalDescent : null;
         var rows = [
-            [ "ALT m", number(info.altitude, 1, "%.0f"), "MAX ALT", number(app.maxAltitude, 1, "%.0f") ],
-            [ "ASCENT", number(info.totalAscent, 1, "%.0f"), "DESCENT", number(descent, 1, "%.0f") ],
+            [ "ALT m", number(info.altitude, 1, "%.0f"), "MAX ALT", number(app.maxAltitude, 1, "%.0f"), Gfx.COLOR_GREEN, Gfx.COLOR_GREEN ],
+            [ "ASCENT", number(info.totalAscent, 1, "%.0f"), "DESCENT", number(descent, 1, "%.0f"), Gfx.COLOR_ORANGE, Gfx.COLOR_BLUE ],
             null,
-            [ "VO2max", number(app.vo2, 1, "%.1f"), "KCAL", number(info.calories, 1, "%d") ]
+            [ "VO2max", number(app.vo2, 1, "%.1f"), "KCAL", number(info.calories, 1, "%d"), Gfx.COLOR_BLUE, Gfx.COLOR_PINK ]
         ];
         for (var r = 0; r < rows.size(); r++) {
-            var y = 22 + r * 43;
+            var y = 19 + r * 46;
             if (r > 0) {
                 line(dc, y - 1, w);
             }
@@ -1318,34 +1557,43 @@ class LiveView extends Ui.View {
                 for (var i = 0; i < 3; i++) {
                     var x = w * (22 + i * 28) / 100;
                     text(dc, x, y, Gfx.FONT_XTINY, i == 1 ? Gfx.COLOR_ORANGE : soft(app), heads[i]);
-                    text(dc, x, y + 16, Gfx.FONT_MEDIUM, ink(app), values[i]);
+                    figure(dc, x, y + 14, tone(app, [ Gfx.COLOR_BLUE, Gfx.COLOR_ORANGE, Gfx.COLOR_RED ][i]), values[i], w * 26 / 100);
                 }
                 continue;
             }
             for (var i = 0; i < 2; i++) {
                 var x = w * (i == 0 ? 30 : 70) / 100;
                 text(dc, x, y, Gfx.FONT_XTINY, soft(app), rows[r][i * 2]);
-                text(dc, x, y + 16, Gfx.FONT_MEDIUM, ink(app), rows[r][i * 2 + 1]);
+                figure(dc, x, y + 14, tone(app, rows[r][4 + i]), rows[r][i * 2 + 1], w * 38 / 100);
             }
         }
     }
 
     hidden function laps(dc, app) {
         var w = dc.getWidth();
-        text(dc, w / 2, 8, Gfx.FONT_XTINY, Gfx.COLOR_LT_GRAY, app.miles() ? "MILE LAPS" : "KM LAPS");
-        if (app.splits.size() == 0) {
-            text(dc, w / 2, 90, Gfx.FONT_SMALL, ink(app), "After the first " + app.distanceUnit());
-            return;
+        var km = app.distanceUnit();
+        text(dc, w / 2, 8, Gfx.FONT_XTINY, soft(app), app.manual ? "LAPS" : (app.miles() ? "MILE LAPS" : "KM LAPS"));
+        var heads = [ "#", km, "time", "watt" ];
+        for (var i = 0; i < 4; i++) {
+            text(dc, [ 34, 76, 128, 170 ][i], 30, Gfx.FONT_XTINY, soft(app), heads[i]);
         }
-        text(dc, w / 2, 30, Gfx.FONT_XTINY, Gfx.COLOR_DK_GRAY, app.distanceUnit() + "      time     watt");
-        for (var i = 0; i < app.splits.size(); i++) {
-            var split = app.splits[app.splits.size() - 1 - i];
-            var y = 54 + i * 28;
-            text(dc, 44, y, Gfx.FONT_MEDIUM, Gfx.COLOR_LT_GRAY, split[0].toString());
-            text(dc, w / 2, y, Gfx.FONT_MEDIUM, ink(app),
-                (split[1] / 60).format("%d") + ":" + (split[1] % 60).format("%02d"));
-            text(dc, w - 48, y, Gfx.FONT_MEDIUM, Gfx.COLOR_ORANGE, split[2] == null ? "--" : split[2].toString());
+        var rows = [];
+        if (app.session != null) {
+            var lap = app.current();
+            rows.add([ ">", lap[0], null, lap[1] ]);
         }
+        for (var i = app.splits.size() - 1; i >= 0 && rows.size() < 5; i--) {
+            rows.add(app.splits[i]);
+        }
+        for (var i = 0; i < rows.size(); i++) {
+            var split = rows[i];
+            var y = 50 + i * 29;
+            text(dc, 34, y, Gfx.FONT_MEDIUM, soft(app), split[0].toString());
+            text(dc, 76, y, Gfx.FONT_MEDIUM, tone(app, Gfx.COLOR_BLUE), (split[3] / app.unit()).format("%.2f"));
+            text(dc, 128, y, Gfx.FONT_MEDIUM, tone(app, Gfx.COLOR_GREEN), app.minutes(split[1]));
+            text(dc, 172, y, Gfx.FONT_MEDIUM, tone(app, Gfx.COLOR_ORANGE), split[2] == null ? "--" : split[2].toString());
+        }
+        text(dc, w / 2, 196, Gfx.FONT_XTINY, soft(app), "BACK = lap");
     }
 
     // Megtett utvonal (eszak felul) es a legfontosabb adatok. Terkephatter ezen az oran nincs.
@@ -1357,15 +1605,15 @@ class LiveView extends Ui.View {
         if (count < 2 && plan == null) {
             text(dc, w / 2, h / 2 - 12, Gfx.FONT_SMALL, ink(app), "Route: waiting");
         } else {
-            var minLat = plan == null ? app.lats[0] : app.degree(0);
+            var minLat = plan == null ? app.lats[0] / 100000.0 : app.degree(0);
             var maxLat = minLat;
-            var minLon = plan == null ? app.lons[0] : app.degree(1);
+            var minLon = plan == null ? app.lons[0] / 100000.0 : app.degree(1);
             var maxLon = minLon;
             var planned = plan == null ? 0 : plan.size() / 2;
             var total = count + planned + (app.here == null ? 0 : 1);
             for (var i = 0; i < total; i++) {
-                var lat = i < count ? app.lats[i] : (i < count + planned ? app.degree((i - count) * 2) : app.here[0]);
-                var lon = i < count ? app.lons[i] : (i < count + planned ? app.degree((i - count) * 2 + 1) : app.here[1]);
+                var lat = i < count ? app.lats[i] / 100000.0 : (i < count + planned ? app.degree((i - count) * 2) : app.here[0]);
+                var lon = i < count ? app.lons[i] / 100000.0 : (i < count + planned ? app.degree((i - count) * 2 + 1) : app.here[1]);
                 minLat = lat < minLat ? lat : minLat;
                 maxLat = lat > maxLat ? lat : maxLat;
                 minLon = lon < minLon ? lon : minLon;
@@ -1400,8 +1648,8 @@ class LiveView extends Ui.View {
             }
             dc.setColor(Gfx.COLOR_BLUE, Gfx.COLOR_TRANSPARENT);
             for (var i = 0; i < count; i++) {
-                var nextX = w / 2 + ((app.lons[i] - minLon) * squeeze - wide / 2) * scale;
-                var nextY = h / 2 - ((app.lats[i] - minLat) - tall / 2) * scale;
+                var nextX = w / 2 + ((app.lons[i] / 100000.0 - minLon) * squeeze - wide / 2) * scale;
+                var nextY = h / 2 - ((app.lats[i] / 100000.0 - minLat) - tall / 2) * scale;
                 if (x != null) {
                     dc.drawLine(x, y, nextX, nextY);
                 }
@@ -1411,8 +1659,8 @@ class LiveView extends Ui.View {
             if (dc has :setPenWidth) {
                 dc.setPenWidth(1);
             }
-            var lat = app.here != null ? app.here[0] : (count > 0 ? app.lats[count - 1] : null);
-            var lon = app.here != null ? app.here[1] : (count > 0 ? app.lons[count - 1] : null);
+            var lat = app.here != null ? app.here[0] : (count > 0 ? app.lats[count - 1] / 100000.0 : null);
+            var lon = app.here != null ? app.here[1] : (count > 0 ? app.lons[count - 1] / 100000.0 : null);
             if (lat != null) {
                 dc.setColor(Gfx.COLOR_GREEN, Gfx.COLOR_TRANSPARENT);
                 dc.fillCircle(w / 2 + ((lon - minLon) * squeeze - wide / 2) * scale,
@@ -1466,20 +1714,41 @@ function showSettings() {
     var limit = app.setting("autopause", 0);
     var menu = new Ui.Menu();
     menu.setTitle("Settings");
-    menu.addItem(app.light() ? "Theme: light" : "Theme: dark", :theme);
-    menu.addItem(limit == 0 ? "Auto pause: off" : "Auto pause: " + (app.miles() ? (limit / 1.609344).format("%.1f") : limit) + " " + app.speedUnit(), :autopause);
+    // Sorrend hasznalati gyakorisag szerint: elol, ami menet kozben valtozik; az egyszeri beallitas almenuben.
+    if (app.sport == 0 && app.setting("bike", 0) == 0) {
+        menu.addItem("Assist: " + app.assistNames()[app.setting("assist", 3)], :assist);
+    }
+    if (app.sport == 0) {
+        menu.addItem("Surface: " + [ "road", "gravel", "trail", "mud" ][app.setting("surface", 2)], :surface);
+    }
     menu.addItem([ "Bike", "Run", "Walk" ][app.sport] + " fields", :fields);
+    menu.addItem(limit == 0 ? "Auto pause: off" : "Auto pause: " + (app.miles() ? (limit / 1.609344).format("%.1f") : limit) + " " + app.speedUnit(), :autopause);
+    menu.addItem(app.setting("backlight", 0) == 1 ? "Light: always" : "Light: button", :backlight);
+    menu.addItem(app.light() ? "Theme: light" : "Theme: dark", :theme);
     if (app.plan != null) {
         menu.addItem("Remove route", :noRoute);
+    }
+    menu.addItem("My setup", :setup);
+    Ui.pushView(menu, new SettingsMenu(), Ui.SLIDE_UP);
+}
+
+function showSetup() {
+    var app = App.getApp();
+    var menu = new Ui.Menu();
+    menu.setTitle("My setup");
+    if (app.sport == 0) {
+        menu.addItem("Bike: " + app.bikeNames()[app.setting("bike", 0)], :bike);
+        menu.addItem("Bike weight: " + app.mass(app.bikeWeight()), :bikeWeight);
+        if (app.setting("bike", 0) == 0) {
+            menu.addItem(app.setting("limit", 1) == 1 ? "Limit: 25 km/h" : "Limit: none", :limit);
+            menu.addItem("E-bike battery: " + app.setting("capacity", 625) + " Wh", :capacity);
+            menu.addItem("E-bike charge: " + app.setting("charge", 100) + " %", :charge);
+        }
     }
     menu.addItem("Weight", :weight);
     menu.addItem("Rest HR: " + app.setting("restHeart", 60), :restHeart);
     menu.addItem("Max HR: " + app.setting("maxHeart", 190), :maxHeart);
-    menu.addItem(app.setting("backlight", 0) == 1 ? "Light: always" : "Light: button", :backlight);
-    menu.addItem("Bike: " + app.bikeNames()[app.setting("bike", 0)], :bike);
-    menu.addItem("Bike weight: " + app.mass(app.bikeWeight()), :bikeWeight);
-    menu.addItem("Surface: " + [ "road", "gravel", "trail", "mud" ][app.setting("surface", 2)], :surface);
-    Ui.pushView(menu, new SettingsMenu(), Ui.SLIDE_UP);
+    Ui.pushView(menu, new SettingsMenu(), Ui.SLIDE_LEFT);
 }
 
 class SettingsMenu extends Ui.MenuInputDelegate {
@@ -1489,7 +1758,9 @@ class SettingsMenu extends Ui.MenuInputDelegate {
 
     function onMenuItem(item) {
         var app = App.getApp();
-        if (item == :noRoute) {
+        if (item == :setup) {
+            showSetup();
+        } else if (item == :noRoute) {
             app.deleteProperty("route");
             app.deleteProperty("routeAt");
             app.setPlan(null, null);
@@ -1499,6 +1770,9 @@ class SettingsMenu extends Ui.MenuInputDelegate {
             if (on && Attention has :backlight) {
                 Attention.backlight(false);
             }
+        } else if (item == :limit) {
+            app.setProperty("limit", app.setting("limit", 1) == 1 ? 0 : 1);
+            showSetup();
         } else if (item == :theme) {
             app.setProperty("light", !app.light());
         } else if (item == :autopause) {
@@ -1525,6 +1799,10 @@ class SettingsMenu extends Ui.MenuInputDelegate {
             Ui.pushView(new WeightView("restHeart"), new WeightDelegate("restHeart"), Ui.SLIDE_UP);
         } else if (item == :maxHeart) {
             Ui.pushView(new WeightView("maxHeart"), new WeightDelegate("maxHeart"), Ui.SLIDE_UP);
+        } else if (item == :capacity) {
+            Ui.pushView(new WeightView("capacity"), new WeightDelegate("capacity"), Ui.SLIDE_UP);
+        } else if (item == :charge) {
+            Ui.pushView(new WeightView("charge"), new WeightDelegate("charge"), Ui.SLIDE_UP);
         } else if (item == :bikeWeight) {
             Ui.pushView(new WeightView("bike"), new WeightDelegate("bike"), Ui.SLIDE_UP);
         } else if (item == :bike) {
@@ -1536,6 +1814,15 @@ class SettingsMenu extends Ui.MenuInputDelegate {
                 bikes.addItem(labels[i], keys[i]);
             }
             Ui.pushView(bikes, new BikeDelegate(), Ui.SLIDE_LEFT);
+        } else if (item == :assist) {
+            var assists = new Ui.Menu();
+            assists.setTitle("E-bike assist");
+            var names = app.assistNames();
+            var keys = [ :m0, :m1, :m2, :m3, :m4 ];
+            for (var i = 0; i < names.size(); i++) {
+                assists.addItem(names[i], keys[i]);
+            }
+            Ui.pushView(assists, new AssistDelegate(), Ui.SLIDE_LEFT);
         } else if (item == :surface) {
             var surfaces = new Ui.Menu();
             surfaces.setTitle("Surface");
@@ -1599,7 +1886,52 @@ class LiveDelegate extends Ui.BehaviorDelegate {
         BehaviorDelegate.initialize();
     }
 
+    // fenix 3 HR: nincs erintokijelzo, a viselkedes-esemenyek maguk a gombok.
+    (:small)
     function onSelect() {
+        return select();
+    }
+
+    (:small)
+    function onBack() {
+        return back();
+    }
+
+    // Erintokijelzos orakon csak a fizikai gomb indithat, allithat meg vagy kezdhet kort:
+    // a veletlen erintes es huzas ne csinaljon semmit. A false utan jon az onKey / onTap / onSwipe.
+    (:big)
+    function onSelect() {
+        return false;
+    }
+
+    (:big)
+    function onBack() {
+        return false;
+    }
+
+    (:big)
+    function onKey(event) {
+        if (event.getKey() == Ui.KEY_ENTER) {
+            return select();
+        }
+        if (event.getKey() == Ui.KEY_ESC) {
+            return back();
+        }
+        return false;
+    }
+
+    (:big)
+    function onTap(event) {
+        return true;
+    }
+
+    // Inditas elott a huzas tovabbra is visszalep (kilep).
+    (:big)
+    function onSwipe(event) {
+        return App.getApp().session != null;
+    }
+
+    hidden function select() {
         var app = App.getApp();
         if (app.finish > 0) {
             app.advance();
@@ -1612,7 +1944,7 @@ class LiveDelegate extends Ui.BehaviorDelegate {
         return true;
     }
 
-    function onBack() {
+    hidden function back() {
         var app = App.getApp();
         if (app.finish > 0) {
             app.advance();
@@ -1687,10 +2019,18 @@ class WeightView extends Ui.View {
         key = name;
     }
 
-    function onUpdate(dc) {
+    function onUpdate(screen) {
+        var dc = canvas(screen);
         var cx = dc.getWidth() / 2;
         dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_BLACK);
         dc.clear();
+        if (key.equals("capacity") || key.equals("charge")) {
+            var size = key.equals("capacity");
+            dc.drawText(cx, 40, Gfx.FONT_SMALL, size ? "E-bike battery" : "E-bike charge", Gfx.TEXT_JUSTIFY_CENTER);
+            dc.drawText(cx, 80, Gfx.FONT_NUMBER_MEDIUM, App.getApp().setting(key, size ? 625 : 100).toString(), Gfx.TEXT_JUSTIFY_CENTER);
+            dc.drawText(cx, 140, Gfx.FONT_XTINY, (size ? "Wh" : "%") + "   UP / DOWN", Gfx.TEXT_JUSTIFY_CENTER);
+            return;
+        }
         if (key.equals("restHeart") || key.equals("maxHeart")) {
             var rest = key.equals("restHeart");
             dc.drawText(cx, 40, Gfx.FONT_SMALL, rest ? "Rest HR" : "Max HR", Gfx.TEXT_JUSTIFY_CENTER);
@@ -1720,14 +2060,26 @@ class WeightDelegate extends Ui.BehaviorDelegate {
         return change(1);
     }
 
+    // Beallitas utan vissza a My setup menube, a friss ertekekkel.
     function onSelect() {
-        Ui.popView(Ui.SLIDE_DOWN);
+        Ui.popView(Ui.SLIDE_IMMEDIATE);
+        showSetup();
         return true;
+    }
+
+    function onBack() {
+        return onSelect();
     }
 
     hidden function change(step) {
         var app = App.getApp();
-        if (key.equals("restHeart")) {
+        if (key.equals("capacity")) {
+            var value = app.setting(key, 625) + step * 25;
+            app.setProperty(key, value < 200 ? 200 : (value > 1500 ? 1500 : value));
+        } else if (key.equals("charge")) {
+            var value = app.setting(key, 100) + step * 5;
+            app.setProperty(key, value < 5 ? 5 : (value > 100 ? 100 : value));
+        } else if (key.equals("restHeart")) {
             app.setProperty(key, app.setting(key, 60) + step);
         } else if (key.equals("maxHeart")) {
             app.setProperty(key, app.setting(key, 190) + step);
@@ -1760,6 +2112,18 @@ class BikeDelegate extends Ui.MenuInputDelegate {
     function onMenuItem(item) {
         var bike = item == :b1 ? 1 : (item == :b2 ? 2 : (item == :b3 ? 3 : 0));
         App.getApp().setProperty("bike", bike);
+        showSetup();
+    }
+}
+
+class AssistDelegate extends Ui.MenuInputDelegate {
+    function initialize() {
+        MenuInputDelegate.initialize();
+    }
+
+    function onMenuItem(item) {
+        var mode = item == :m0 ? 0 : (item == :m1 ? 1 : (item == :m2 ? 2 : (item == :m4 ? 4 : 3)));
+        App.getApp().setProperty("assist", mode);
     }
 }
 
@@ -1771,5 +2135,106 @@ class SurfaceDelegate extends Ui.MenuInputDelegate {
     function onMenuItem(item) {
         var surface = item == :road ? 0 : (item == :gravel ? 1 : (item == :mud ? 3 : 2));
         App.getApp().setProperty("surface", surface);
+    }
+}
+
+// A rajzolas 218 kepontos korre keszult; nagyobb kijelzon ez a reteg nagyitja fel.
+(:small)
+function canvas(screen) {
+    return screen;
+}
+
+(:big)
+function canvas(screen) {
+    return new Scaled(screen);
+}
+
+// A nagyobb orak rendszerbetui aranyaiban nagyobbak, ezert a fenix 3 HR magassagaihoz
+// igazitott vektorbetukkel rajzolunk.
+(:big)
+var vectors = {};
+
+(:big)
+class Scaled {
+    hidden var dc;
+    hidden var k;
+
+    function initialize(screen) {
+        dc = screen;
+        k = screen.getWidth() / 218.0;
+    }
+
+    // [betu, az eredeti sor magassaga 218-as kijelzon]
+    hidden function pick(font) {
+        var size = 17;
+        var height = 18;
+        if (font == Gfx.FONT_SMALL) {
+            size = 22;
+            height = 26;
+        } else if (font == Gfx.FONT_MEDIUM) {
+            size = 25;
+            height = 29;
+        } else if (font == Gfx.FONT_LARGE) {
+            size = 31;
+            height = 38;
+        } else if (font == Gfx.FONT_NUMBER_MILD) {
+            size = 28;
+            height = 32;
+        } else if (font == Gfx.FONT_NUMBER_MEDIUM) {
+            size = 43;
+            height = 60;
+        }
+        if (!vectors.hasKey(size)) {
+            var made = Gfx.getVectorFont({ :face => [ "RobotoCondensedBold", "RobotoCondensedRegular", "RobotoRegular" ], :size => (size * k).toNumber() });
+            vectors.put(size, made == null ? font : made);
+        }
+        return [ vectors.get(size), height ];
+    }
+
+    function getWidth() {
+        return 218;
+    }
+
+    function getHeight() {
+        return 218;
+    }
+
+    function setColor(front, back) {
+        dc.setColor(front, back);
+    }
+
+    function setPenWidth(width) {
+        var wide = (width * k + 0.5).toNumber();
+        dc.setPenWidth(wide);
+    }
+
+    function clear() {
+        dc.clear();
+    }
+
+    function drawText(x, y, font, value, justify) {
+        var used = pick(font);
+        var top = y * k;
+        if ((justify & Gfx.TEXT_JUSTIFY_VCENTER) == 0) {
+            // Ugyanarra a kozepvonalra, ahova az eredeti betu kerulne.
+            top += (used[1] * k - dc.getFontHeight(used[0])) / 2;
+        }
+        dc.drawText(x * k, top, used[0], value, justify);
+    }
+
+    function drawLine(x1, y1, x2, y2) {
+        dc.drawLine(x1 * k, y1 * k, x2 * k, y2 * k);
+    }
+
+    function fillRectangle(x, y, width, height) {
+        dc.fillRectangle(x * k, y * k, width * k + 1, height * k + 1);
+    }
+
+    function fillCircle(x, y, radius) {
+        dc.fillCircle(x * k, y * k, radius * k);
+    }
+
+    function getTextWidthInPixels(value, font) {
+        return dc.getTextWidthInPixels(value, pick(font)[0]) / k;
     }
 }

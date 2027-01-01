@@ -64,14 +64,20 @@ fun RecordScreen(
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // A szünet a cím helyén látszik, hogy ne tolja le a pulzust és a wattot.
+        val halted = track != null && (autoPaused || track.paused)
         Text(
-            track?.sport?.label ?: tr("Új aktivitás", "New activity"),
-            color = track?.sport?.color ?: Ink, fontSize = 28.sp, fontWeight = FontWeight.Black,
+            when {
+                halted && autoPaused -> tr("Automatikus szünet", "Auto pause")
+                halted -> tr("Szünet", "Paused")
+                else -> track?.sport?.label ?: tr("Új aktivitás", "New activity")
+            },
+            color = if (halted) Hold else track?.sport?.color ?: Ink, fontSize = 28.sp, fontWeight = FontWeight.Black, maxLines = 1,
         )
         if (track == null) {
             RoutePanel(null, 0L, now, pickRoute, removeRoute)
             Routes.current?.let { route ->
-                RouteMap(emptyList(), Accent, planned = route.points.map { it.lat to it.lon }, controls = true)
+                RouteMap(emptyList(), Accent, planned = route.points.map { it.lat to it.lon }, controls = true, steering = true)
             }
             listOf(listOf(Sport.BIKE, Sport.RUN), listOf(Sport.WALK, Sport.CAR)).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -86,7 +92,7 @@ fun RecordScreen(
                 color = Muted, fontSize = 13.sp,
             )
         } else {
-            val paused = track.paused
+            // Szünetben a saját pulzusérték megáll, ezért az óra élő adata az első.
             // A mért értékek másolata paraméterként megy tovább, hogy minden változás látsszon.
             val data = snapshot(track, track.elapsed(now), watch?.temperature, watch?.heartRate)
             val planned = Routes.current?.points?.map { it.lat to it.lon } ?: emptyList()
@@ -106,11 +112,11 @@ fun RecordScreen(
                     if (track.sport == Sport.CAR) null else Trend(tr("Pulzus", "HR"), data.heart, recent.map { track.points[it].heartRate?.toFloat() }, HeartColor),
                     if (track.sport == Sport.CAR) null else Trend("Watt", track.currentPower?.toString() ?: "–", recent.map { track.powerAt(it)?.toFloat() }, Color(0xFFE24D8B)),
                 )
-                RouteMap(track.points.map { it.lat to it.lon }, track.sport.color, overlay, track.points.map { it.speed }, planned, trends, controls = true)
+                RouteMap(track.points.map { it.lat to it.lon }, track.sport.color, overlay, track.points.map { it.speed }, planned, trends, controls = true, steering = true)
             } else {
                 Panel { Text(tr("GPS-jel keresése… A szabad ég alatt gyorsabb.", "Waiting for GPS… Faster under open sky."), color = Muted) }
             }
-            Live(track.sport, data, paused, autoPaused)
+            Live(track.sport, data)
             LiveCharts(track.sport, liveSamples(track), track.weight)
             SplitTable(splits(track.marks.toList(), Units.meters), track.sport)
         }
@@ -127,13 +133,13 @@ fun RecordScreen(
     }
     if (track == null) {
         Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Big(tr("● Indítás", "● Start"), Accent, Modifier.fillMaxWidth()) { start(sport) }
+            Big(tr("● Indítás", "● Start"), Go, Modifier.fillMaxWidth()) { start(sport) }
         }
     }
     if (track != null) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Big(if (track.paused) tr("Folytatás", "Resume") else tr("Szünet", "Pause"), Raised, Modifier.weight(1f), onClick = togglePause)
-            Big(tr("■ Leállítás", "■ Stop"), Color(0xFFC0392B), Modifier.weight(1f)) { asking = true }
+            Big(if (track.paused) tr("Folytatás", "Resume") else tr("Szünet", "Pause"), if (track.paused) Go else Hold, Modifier.weight(1f), onClick = togglePause)
+            Big(tr("■ Leállítás", "■ Stop"), Halt, Modifier.weight(1f)) { asking = true }
         }
     }
     }
@@ -151,6 +157,11 @@ fun RecordScreen(
         )
     }
 }
+
+// Az indítás, szünet és leállítás erős, a háttértől jól elváló színe.
+private val Go = Color(0xFF00A843)
+private val Hold = Color(0xFFF57C00)
+private val Halt = Color(0xFFE10600)
 
 @Composable
 private fun RouteAction(text: String, color: Color, onClick: () -> Unit) =
@@ -173,63 +184,55 @@ private fun RoutePanel(track: Track?, seconds: Long, now: Long, pick: () -> Unit
         else if (Routes.reversed) Label(tr("Fordított irány", "Reversed"))
         val km = "%.1f ${Units.distanceUnit}".format(locale, Units.distance(progress?.left ?: route.length))
         val climb = (progress?.ascentLeft ?: route.progress(route.points[0].lat, route.points[0].lon).ascentLeft).toInt()
-        Text(
-            (if (progress == null) tr("$km · $climb m emelkedő", "$km · $climb m climb")
-            else tr("Még $km · ▲ $climb m", "$km left · ▲ $climb m")),
-            color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold,
-        )
-        if (recording && progress != null && !Routes.joined) {
-            Text(
-                tr("Az útvonalig: ${distanceText(progress.off)} ${compass(progress.bearing)} felé", "To the route: ${distanceText(progress.off)} ${compass(progress.bearing)}"),
-                color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Black,
-            )
-        }
-        if (recording && Routes.lost) {
-            Text(
-                tr("Letértél az útvonalról: ${distanceText(progress?.off ?: 0.0)}, ${compass(progress?.bearing ?: 0.0)} felé", "Off route: ${distanceText(progress?.off ?: 0.0)}, ${compass(progress?.bearing ?: 0.0)}"),
-                color = HeartColor, fontSize = 18.sp, fontWeight = FontWeight.Black,
-            )
-        }
         val profile = if (recording && Routes.profile.isNotEmpty()) Routes.profile else remember(route) { route.profile() }
         val done = if (recording) Routes.done else 0.0
-        RouteProfile(profile, done, if (recording) 40 else 70, labels = !recording)
-        remember(profile, (done / 20).toInt()) { climbText(profile, done) }?.takeIf { progress == null || Routes.joined }?.let {
-            Text(it, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        val climbs = remember(profile, (done / 20).toInt()) { climbText(profile, done) }?.takeIf { progress == null || Routes.joined }
+        val arrival = if (track == null || progress == null || !Routes.joined) null
+        else secondsLeft(track.meters, track.ascent, seconds, progress.left, progress.ascentLeft)?.let { left ->
+            java.text.SimpleDateFormat("HH:mm", locale).format(java.util.Date(now + left * 1000))
         }
-        if (track != null && progress != null && Routes.joined) {
-            secondsLeft(track.meters, track.ascent, seconds, progress.left, progress.ascentLeft)?.let { left ->
-                val arrival = java.text.SimpleDateFormat("HH:mm", locale).format(java.util.Date(now + left * 1000))
-                Text(
-                    tr("Várható érkezés $arrival (még ${left / 60} perc)", "Arrival $arrival (${left / 60} min left)"),
-                    color = Ink, fontSize = 16.sp,
-                )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                (if (progress == null) tr("$km · $climb m emelkedő", "$km · $climb m climb")
+                else tr("Még $km · ▲ $climb m", "$km left · ▲ $climb m")),
+                Modifier.weight(1f), color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+            )
+            if (arrival != null) Text("⚑ $arrival", color = Ink, fontSize = 16.sp, maxLines = 1)
+        }
+        if (recording) {
+            // Mindig egy sor, hogy az alatta lévő rész ne ugráljon.
+            val away = "${distanceText(progress?.off ?: 0.0)}, ${compass(progress?.bearing ?: 0.0)}"
+            val note = when {
+                Routes.lost -> tr("Letértél: $away felé", "Off route: $away")
+                progress != null && !Routes.joined -> tr("Útvonalig: $away felé", "To route: $away")
+                else -> climbs ?: ""
             }
+            Text(note, color = if (Routes.lost) HeartColor else Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
-        // Rögzítés közben ezek nem kellenek, csak a helyet foglalnák.
-        if (!recording) {
-            var loading by androidx.compose.runtime.remember(route) { mutableStateOf<String?>(null) }
-            val scope = androidx.compose.runtime.rememberCoroutineScope()
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                RouteAction(tr("Órára", "To watch"), Ink) {
-                    sendToWatch(
-                        context, routeMessage(route), LIVE_APP_ID, tr("Nyisd meg rajta a ZoRide appot.", "Open the ZoRide app on it."),
-                    ) { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show() }
-                }
-                RouteAction(loading ?: "⇩ Offline", Ink) {
-                    if (loading?.startsWith("…") == true) return@RouteAction
-                    loading = "…"
-                    scope.launch {
-                        val (done, all) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            downloadRouteMap(context, route.points.map { it.lat to it.lon }) { i, n -> loading = "… $i/$n" }
-                        }
-                        loading = if (done == all) "✓ Offline" else "⇩ $done/$all"
+        RouteProfile(profile, done, if (recording) 32 else 70, labels = !recording)
+        if (!recording) climbs?.let { Text(it, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+        var loading by androidx.compose.runtime.remember(route) { mutableStateOf<String?>(null) }
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            RouteAction(tr("Órára", "To watch"), Ink) {
+                sendToWatch(
+                    context, routeMessage(route), LIVE_APP_ID, tr("Nyisd meg rajta a ZoRide appot.", "Open the ZoRide app on it."),
+                ) { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show() }
+            }
+            RouteAction(loading ?: "⇩ Offline", Ink) {
+                if (loading?.startsWith("…") == true) return@RouteAction
+                loading = "…"
+                scope.launch {
+                    val (done, all) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        downloadRouteMap(context, route.points.map { it.lat to it.lon }) { i, n -> loading = "… $i/$n" }
                     }
+                    loading = if (done == all) "✓ Offline" else "⇩ $done/$all"
                 }
-                RouteAction(tr("Másik", "Other"), Ink, pick)
-                RouteAction(tr("Törlés", "Remove"), Muted) {
-                    remove()
-                    sendToWatch(context, noRouteMessage, LIVE_APP_ID, "") {}
-                }
+            }
+            RouteAction(tr("Másik", "Other"), Ink, pick)
+            RouteAction(tr("Törlés", "Remove"), Muted) {
+                remove()
+                sendToWatch(context, noRouteMessage, LIVE_APP_ID, "") {}
             }
         }
     }
@@ -288,7 +291,7 @@ private data class Snapshot(
 
 private fun snapshot(track: Track, seconds: Long, watchTemperature: Double?, watchHeart: Int?): Snapshot {
     // GPS-jel előtt is látszik az óra pulzusa.
-    val heart = track.heartRate ?: watchHeart
+    val heart = if (track.paused) watchHeart ?: track.heartRate else track.heartRate ?: watchHeart
     val samples = liveSamples(track)
     val fitness = vo2maxCurve(track.sport, samples, track.weight).map { it.first.toDouble() }
     val average = if (seconds > 0) track.meters / seconds * 3.6 else 0.0
@@ -370,9 +373,8 @@ private fun snapshot(track: Track, seconds: Long, watchTemperature: Double?, wat
 }
 
 @Composable
-private fun Live(sport: Sport, data: Snapshot, paused: Boolean, autoPaused: Boolean) {
+private fun Live(sport: Sport, data: Snapshot) {
     Panel {
-        if (autoPaused || paused) Label(if (autoPaused) tr("Automatikus szünet", "Auto pause") else tr("Szünet", "Paused"))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Giant(speedTitle(sport) + " " + speedUnit(sport), data.speed, "", SpeedColor, Modifier.weight(1.2f), 60)
             Column(Modifier.weight(1f)) {
@@ -388,6 +390,22 @@ private fun Live(sport: Sport, data: Snapshot, paused: Boolean, autoPaused: Bool
             else if (sport != Sport.CAR) Giant("Cadence", data.cadence, "", Color(0xFF9887EF), Modifier.weight(0.95f), 40)
         }
     }
+    // Talaj menet közben is váltható: a wattbecslés rögtön ezzel számol tovább.
+    if (sport == Sport.BIKE) Panel {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        Label(tr("Talaj", "Surface"))
+        Pick(listOf(tr("Aszfalt", "Road"), tr("Murva", "Gravel"), tr("Hegyi ösvény", "Trail"), tr("Sár", "Mud")), Bike.surface) {
+            Settings(context).surface = it
+            Bike.surface = Settings(context).surface
+        }
+        if (Bike.type == 0) {
+            Label(tr("E-bike rásegítés", "E-bike assist"), Modifier.padding(top = 16.dp))
+            Pick(listOf(tr("Ki", "Off"), "Eco", "Tour", "eMTB", "Turbo"), Bike.assist) {
+                Settings(context).assist = it
+                Bike.assist = Settings(context).assist
+            }
+        }
+    }
     if (data.impact.isNotEmpty() || data.motion.isNotEmpty()) Panel {
         // Ugyanaz a stílus, mint az alatta lévő táblázaté: színes sorok, nagy számok.
         Row(Modifier.fillMaxWidth()) {
@@ -399,7 +417,7 @@ private fun Live(sport: Sport, data: Snapshot, paused: Boolean, autoPaused: Bool
         data.motion.forEachIndexed { n, (title, now, max) ->
             MotionRow(title + " m/s²", now, max, if (n == 0) Color(0xFF39D353) else Color(0xFFFF7A00))
         }
-        if (data.impact.size == 2) MotionRow(tr("Ütés (G)", "Impact (G)"), data.impact[0].second, data.impact[1].second, Color(0xFFFF3B30))
+        if (data.impact.size == 2) MotionRow(tr("Rázkódás (G)", "Impact (G)"), data.impact[0].second, data.impact[1].second, Color(0xFFFF3B30))
     }
     Panel { Table(data.effort + data.energy.filter { it[0] == "VO₂max" }) }
     data.groups.forEach { (title, values) ->
@@ -437,15 +455,6 @@ private fun Live(sport: Sport, data: Snapshot, paused: Boolean, autoPaused: Bool
                 }
             }
             if (title == tr("Test", "Body")) Table(data.energy)
-        }
-    }
-    // Talaj menet közben is váltható: a wattbecslés rögtön ezzel számol tovább.
-    if (sport == Sport.BIKE) Panel {
-        val context = androidx.compose.ui.platform.LocalContext.current
-        Label(tr("Talaj", "Surface"))
-        Pick(listOf(tr("Aszfalt", "Road"), tr("Murva", "Gravel"), tr("Hegyi ösvény", "Trail"), tr("Sár", "Mud")), Bike.surface) {
-            Settings(context).surface = it
-            Bike.surface = Settings(context).surface
         }
     }
 }

@@ -72,6 +72,43 @@ fun power(sport: Sport, speed: Float, gradePercent: Double, weight: Int): Double
     else -> null
 }
 
+/**
+ * E-bike-on a kerekek hajtásához szükséges [need] wattból ennyit ad a kerékpáros. A motor a saját erőnk
+ * [assist] szerinti többszörösét teszi hozzá (Eco 50%, Tour 120%, eMTB 120–300% az erőkifejtéssel nőve,
+ * Turbo 300%), legfeljebb a fokozat csúcsteljesítményéig. Ha a motor letilt ([limit]), 25 km/h fölött
+ * 27 km/h-ig elfogy a rásegítés; a nem dolgozó motor ellenállását is le kell tekerni.
+ */
+fun riderPower(need: Double, speed: Float, assist: Int, limit: Boolean = Bike.limit): Double {
+    if (need <= 0) return 0.0
+    val kmh = speed * 3.6
+    val drag = 8 + 0.6 * kmh
+    val help = when {
+        assist == 0 -> 0.0
+        limit -> ((27 - kmh) / 2).coerceIn(0.0, 1.0)
+        else -> 1.0
+    }
+    val total = need + drag * (1 - help)
+    fun motor(rider: Double): Double {
+        val support = when (assist) {
+            1 -> 0.5
+            2 -> 1.2
+            3 -> 1.2 + 1.8 * ((rider - 50) / 150).coerceIn(0.0, 1.0)
+            4 -> 3.0
+            else -> 0.0
+        }
+        val peak = when (assist) { 1 -> 150.0; 2 -> 300.0; else -> 600.0 }
+        return minOf(support * rider, peak) * help
+    }
+    // A rider + motor(rider) szigorúan nő, ezért felezéssel megtalálható.
+    var low = 0.0
+    var high = total
+    repeat(30) {
+        val middle = (low + high) / 2
+        if (middle + motor(middle) < total) low = middle else high = middle
+    }
+    return high
+}
+
 /** Becsült energiafelhasználás kcal-ban [seconds] idő alatt. */
 fun calories(sport: Sport, speed: Float, watts: Double?, weight: Int, seconds: Float): Double {
     val kmh = speed * 3.6
@@ -215,7 +252,11 @@ fun withEstimatedPower(detail: Detail, weight: Int): Detail {
     val grades = gradeCurve(detail.samples)
     val samples = detail.samples.mapIndexed { i, s ->
         val speed = s.speed
-        if (speed == null) s else s.copy(power = power(sport, speed, grades[i]?.toDouble() ?: 0.0, weight)?.toFloat())
+        if (speed == null) return@mapIndexed s
+        val wheel = power(sport, speed, grades[i]?.toDouble() ?: 0.0, weight)
+        // E-bike-on, mint rögzítéskor: csak a kerékpáros része.
+        val own = if (wheel != null && sport == Sport.BIKE && Bike.type == 0) riderPower(wheel, speed, Bike.assist) else wheel
+        s.copy(power = own?.toFloat())
     }
     return detail.copy(samples = samples, powerEstimated = true)
 }

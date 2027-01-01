@@ -1,85 +1,50 @@
-# ✅ Követelményspecifikáció
+# ✅ Requirements
 
-[⬅️ Vissza](../README.md)
+[⬅️ Back](../README.md) · [🇭🇺 Magyar](hu/REQUIREMENTS.md)
 
-## 1. 🎯 Cél és hatókör
-A ZoRide egy személyes edzésrendszer: rögzíti, összegyűjti és elemzi a kerékpáros, futó és gyalogos aktivitásokat, előfizetés és saját szerver nélkül.
+## 🎯 Goal and scope
+A personal training system that records, collects and analyses cycling, running and walking, with no subscription and no own server.
 
-**Hatókörön kívül:** közösségi funkciók, fiókkezelés, felhőszinkron, orvosi tanácsadás, iOS.
+**Out of scope:** social features, accounts, cloud sync, medical advice, iOS.
 
-## 2. 👤 Felhasználó és helyzetek
-- E-MTB-vel terepen járó kerékpáros, aki fut és túrázik is.
-- **Menet közben:** kormányra szerelt telefon, egy pillantás, kesztyűs kéz.
-- **Otthon:** visszanézés, összevetés, tervezés.
-
-## 3. 📋 Funkcionális követelmények
-
-### 🔴 Rögzítés
-| ID | Követelmény | Elfogadási feltétel | Állapot |
+## 📋 Functional requirements
+| ID | Requirement | Acceptance | Status |
 |---|---|---|:---:|
-| R-01 | Rögzítés telefon GPS-szel | kikapcsolt képernyőnél is fut | ✅ |
-| R-02 | Automatikus szünet | 4 mp a határ alatt: szünet; 2 mp felette: folytatás | ✅ |
-| R-03 | Kézi szünetet az automatika nem old fel | szünet marad | ✅ |
-| R-04 | Megszakadt rögzítés helyreállítása | következő indításkor elmentve | ✅ |
-| R-05 | Érzékelők (BLE pulzus, teljesítmény) | csatlakozás kézi beavatkozás nélkül | ✅ |
+| R-01 | GPS recording on the phone | runs with screen off | ✅ |
+| R-02 | Auto pause | 4 s below the limit pauses, 2 s above resumes | ✅ |
+| R-03 | Manual pause is kept | automation never resumes it | ✅ |
+| R-04 | Recovery of interrupted recording | saved at next start | ✅ |
+| M-01 | Map layers | detailed / saver / offline, remembered | ✅ |
+| M-02 | Offline prefetch | at most 600 tiles, one at a time | ✅ |
+| M-03 | GPX following | profile, distance and ascent left, off-route alert | ✅ |
+| D-01 | File import | FIT, CSV, nested ZIP | ✅ |
+| D-02 | Garmin Personal API | at most hourly | ✅ |
+| D-03 | Duplicate merging | the richer detail file is kept | ✅ |
+| D-04 | Deleted imports stay deleted | also after sync | ✅ |
+| A-01 | Weekly plan | based on the previous 4 weeks, eased when tired | ✅ |
+| A-02 | AI summary | only on button press, user's own key, no names or routes | 🧪 |
+| W-01 | Watch FIT recording | appears in Garmin Connect | ✅ |
+| W-02 | Live data to phone | while the watch app is open | 🧪 |
+| W-03 | Manual laps | BACK starts a new lap; automatic laps stop | 🧪 |
+| W-04 | Route loading during a ride | no out-of-memory with a long track | 🧪 |
+| W-05 | Main screen extras | average heart rate, last kilometre, clock, battery | 🧪 |
+| W-06 | fenix 8 47 mm, fenix 9 Pro Solar 51 mm | same screens, scaled; simulator only so far | 🧪 |
+| R-05 | E-bike assist level | selectable while riding, used by the estimates | ✅ |
+| R-06 | Pause message | does not move the numbers | ✅ |
+| M-04 | Turnable maps | two fingers; compass sets back | 🧪 |
+| H-01 | Activity details order | key numbers, best efforts, map, charts | ✅ |
+| H-02 | Chart values | min · average · max when not touched | 🧪 |
 
-### 🗺️ Térkép és útvonal
-| ID | Követelmény | Elfogadási feltétel | Állapot |
-|---|---|---|:---:|
-| M-01 | Rétegváltás | részletes / takarékos / offline, megmarad | ✅ |
-| M-02 | Észak és középre | kis és nagy térképen | ✅ |
-| M-03 | Offline letöltés | legfeljebb 600 csempe, egyesével | ✅ |
-| M-04 | GPX követés | profil, hátralévő táv és szint | ✅ |
-| M-05 | Letérés jelzése | jól látható figyelmeztetés | ✅ |
+✅ implemented · 🧪 not fully verified on devices
 
-### 🔄 Adatok
-| ID | Követelmény | Elfogadási feltétel | Állapot |
-|---|---|---|:---:|
-| D-01 | FIT / CSV / ZIP import | egymásba ágyazott ZIP is | ✅ |
-| D-02 | Health Connect | engedély után automatikus | ✅ |
-| D-03 | Garmin Personal API | óránként legfeljebb egyszer | ✅ |
-| D-04 | Duplikátum-összevonás | a gazdagabb részletes fájl marad | ✅ |
-| D-05 | Törölt import nem tér vissza | szinkron után sem | ✅ |
-| D-06 | Kézi név megmarad | import nem írja felül | ✅ |
+## ⚙️ Non-functional
+Offline recording and history · API keys encrypted with Android Keystore, backup disabled · key data visible without scrolling · Android 10+ · fenix 3 HR, Connect IQ 1.4 · unit tests and lint on each change.
 
-### 📊 Elemzés és AI
-| ID | Követelmény | Elfogadási feltétel | Állapot |
-|---|---|---|:---:|
-| A-01 | Összevetések | év, hónap, hét azonos időszakra | ✅ |
-| A-02 | Heti terv | az előző 4 hét alapján, hét közben nem változik | ✅ |
-| A-03 | Fáradtság figyelembevétele | friss alvás/pulzus alapján könnyít | ✅ |
-| A-04 | AI összegzés | csak gombnyomásra, saját kulccsal | 🧪 |
-| A-05 | AI adatminimum | név és útvonal nem megy ki | ✅ |
-
-### ⌚ Óra
-| ID | Követelmény | Elfogadási feltétel | Állapot |
-|---|---|---|:---:|
-| W-01 | Saját FIT rögzítés | Garmin Connectben megjelenik | ✅ |
-| W-02 | Élő adat a telefonra | megnyitott appnál | 🧪 |
-| W-03 | Kilépés mentés/elvetés után | az app bezárul | ✅ |
-| W-04 | Világítás kapcsoló | alapból kikapcsolva | ✅ |
-
-> Jelmagyarázat: ✅ megvalósítva · 🧪 élesben nem teljesen ellenőrzött · ⚠️ részleges
-
-## 4. ⚙️ Nem funkcionális követelmények
-
-| Terület | Követelmény |
+## 🚧 Open items
+| Severity | Item |
 |---|---|
-| 📴 Offline | rögzítés és előzmények hálózat nélkül |
-| 🔐 Biztonság | API-kulcsok Android Keystore-ral titkosítva, rendszermentés kikapcsolva |
-| 👆 Ergonómia | fontos adat görgetés nélkül, nagy gombok |
-| 🌍 Nyelv | magyar és angol (az óra angol) |
-| 🔋 Energia | takarékos térképmód, ritkított hálózati hívások |
-| 📱 Android | 10+ (minSdk 29) |
-| ⌚ Óra | fenix 3 HR, Connect IQ 1.4, szűk memória |
-| 🧪 Minőség | egységtesztek és lint minden módosításnál |
-
-## 5. 🚧 Nyitott tételek
-
-| Súly | Leírás |
-|---|---|
-| 🟠 | Két, 5 percen belül induló valódi edzés a listában eggyé olvadhat |
-| 🟠 | Hibás Garmin-letöltés is „importált” jelölést kaphat |
-| 🟠 | Érzékelő nélkül a Bluetooth keresés végig futhat |
-| 🟡 | Az adatvédelmi képernyő még nem említi az AI-küldést |
-| 🟡 | A Health Connect minden megnyitáskor egy évet olvas újra |
+| 🟠 | Two real workouts starting within 5 minutes may be merged in the list |
+| 🟠 | A faulty Garmin download may be marked as imported |
+| 🟠 | Bluetooth scanning may run all ride when a sensor is absent |
+| 🟡 | The privacy screen does not mention the AI request |
+| 🟡 | Health Connect re-reads a whole year on each resume |

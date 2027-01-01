@@ -42,6 +42,20 @@ class WorkoutsTest {
     }
 
     @Test
+    fun assistLeavesOnlyTheRidersShare() {
+        // Eco 50%: 150 W-ból 100 a kerékpárosé; Turbo 300%: a negyede.
+        org.junit.Assert.assertEquals(100.0, riderPower(150.0, 5f, 1), 0.1)
+        org.junit.Assert.assertEquals(100.0, riderPower(400.0, 5f, 4), 0.1)
+        // Csúcsnyomaték fölött a motor nem ad többet.
+        org.junit.Assert.assertEquals(350.0, riderPower(500.0, 5f, 1), 0.1)
+        // Korlát nélkül nagy sebességnél is rásegít; korláttal 27 km/h fölött nem.
+        org.junit.Assert.assertEquals(50.0, riderPower(200.0, 12f, 4, limit = false), 0.1)
+        org.junit.Assert.assertEquals(200.0 + 8 + 0.6 * 43.2, riderPower(200.0, 12f, 4, limit = true), 0.1)
+        org.junit.Assert.assertEquals(200.0 + 8 + 0.6 * 28.8, riderPower(200.0, 8f, 0), 0.1)
+        org.junit.Assert.assertEquals(0.0, riderPower(0.0, 5f, 3), 0.0)
+    }
+
+    @Test
     fun mergeDropsDuplicates() {
         val a = Workout(1_000_000, Sport.RUN, 5000.0, 1800, null, null)
         val b = a.copy(start = a.start + 60_000, heartRate = 150)

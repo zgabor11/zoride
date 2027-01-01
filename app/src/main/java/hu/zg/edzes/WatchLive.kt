@@ -43,6 +43,7 @@ fun parseWatch(message: Map<*, *>, now: Long): WatchData {
 
 /** Az óráról érkező élő adatok, a Garmin Connect alkalmazáson keresztül. */
 object WatchLive {
+    private var lastRec: Any? = null
     var data by mutableStateOf<WatchData?>(null)
         private set
     private var listening = false
@@ -131,6 +132,10 @@ object WatchLive {
                 if (lastStatus.isNotEmpty()) LinkLog.add("hibás üzenet$lastStatus")
                 messages.filterIsInstance<Map<*, *>>().lastOrNull()?.let {
                     val at = System.currentTimeMillis()
+                    // A kilépés utáni viselkedés követéséhez: mikor állt le az üzenet, és változott-e a rögzítés.
+                    if (heardAt != 0L && at - heardAt > 5_000) LinkLog.add("óra szünet: ${(at - heardAt) / 1000} mp")
+                    if (it["rec"] != lastRec) LinkLog.add("óra rögzít: ${it["rec"]}")
+                    lastRec = it["rec"]
                     if (heardAt == 0L || silent) LinkLog.add("üzenet jön, rögzít: ${it["rec"]}")
                     else if (received % 40 == 0) LinkLog.add("üzenetek rendben, összesen $received")
                     heardAt = at

@@ -1,111 +1,107 @@
-# 📖 Felhasználói útmutató
+# 📖 User guide
 
-[⬅️ Vissza](../README.md) · [🆘 Súgó](HELP.md)
+[⬅️ Back](../README.md) · [🇭🇺 Magyar](hu/USER_GUIDE.md) · [🆘 Help](HELP.md)
 
-## 📑 Tartalom
-1. [Első indítás](#1--első-indítás) · 2. [A képernyők](#2--a-képernyők) · 3. [Edzés](#3--edzés) · 4. [Térkép](#4-️-térkép) · 5. [Útvonal](#5-️-útvonal-követése) · 6. [Óra](#6--az-óra) · 7. [Adatok](#7--adatok-behozása) · 8. [Elemzés](#8--elemzés) · 9. [AI edző](#9--ai-edző) · 10. [Beállítások](#10-️-beállítások)
+## 1. 🚀 First start
+1. **Settings:** language and units.
+2. Your **weight** and **bike weight** (for power and calorie estimates).
+3. **Resting and maximum heart rate** (for VO₂max and the plan).
+4. Grant location, notification and Bluetooth permissions.
+5. Old data: **Import** or **Sync**.
 
----
+## 2. 📱 Screens
 
-## 1. 🚀 Első indítás
-1. **Beállítás → Nyelv, mértékegységek.**
-2. **Testsúly** és **kerékpár súlya** (a watt- és kalóriabecsléshez).
-3. **Nyugalmi és maximális pulzus** (a VO₂max és a terv pontosságához).
-4. Engedélyek: hely, értesítés, Bluetooth.
-5. Ha van régi adatod: **Importálás** vagy **Szinkron**.
+<img src="img/dashboard.png" width="260" alt="Home screen"> <img src="img/settings-en.png" width="260" alt="Settings">
 
-> 💡 Tipp: a jó pulzusértékek a legtöbb becslést javítják.
-
-## 2. 📱 A képernyők
-
-| Fül | Mit találsz |
+| Tab | Content |
 |---|---|
-| 🏠 **Kezdőlap** | fő számok, utolsó aktivitás, hónap, év, heti bontás |
-| 📜 **Előzmény** | minden aktivitás, sportág- és csillagszűrővel |
-| ▶️ **Edzés** | rögzítés, útvonal, térkép |
-| ⭐ **Elemzés** | összevetés, terhelés, egészség, terv, AI |
-| ⚙️ **Beállítás** | személyes adatok, megjelenés, kulcsok |
+| 🏠 Home | headline numbers, last activity, month, year, weekly chart |
+| 📜 Log | all activities, filter by sport and star |
+| ▶️ Workout | recording, route, map |
+| ⭐ Stats | comparisons, load, health, plan, AI |
+| ⚙️ Settings | personal values, look, keys |
 
-## 3. 🔴 Edzés
+## 3. 🔴 Recording
 
-### Indítás
-1. **Edzés** fül.
-2. Válassz: 🚴 Kerékpár · 🏃 Futás · 🥾 Séta, túra · 🚗 Autó.
-3. **● Indítás.** A képernyőt lekapcsolhatod.
+<img src="img/recording.png" width="300" alt="Recording screen">
 
-### Menet közben
-- ⬆️ Felül az **emelkedők**, ha van útvonal.
-- 🗺️ Alatta a **térkép**; a ⤢ gombbal teljes képernyő.
-- 🔢 Utána a **nagy számok**: sebesség, idő, táv, pulzus, watt, átlag, fordulat.
-- 🪨 Lejjebb a **talaj**: aszfalt, murva, hegyi ösvény, sár.
-- 📈 Legalul grafikonok és részidők.
+1. Open **Workout**, pick Cycling, Running, Walking or Car.
+2. Press **● Start** (green). You may switch the screen off.
+3. From the top: route panel (with a route), map, big numbers, surface and e-bike assist, acceleration and impact, charts.
+4. While riding, tap the **surface** and the **assist level** whenever they change: the power estimate follows at once.
+5. **Pause** (orange) and **Resume** (green); **■ Stop** (red) asks whether to save or discard.
 
-### Befejezés
-**Szünet** → folytatás vagy mentés. Mentés után összegzőt látsz.
+When the ride stops by itself, the title at the top turns into **Auto pause**. The numbers stay where they are, and heart rate keeps coming from the watch.
 
-## 4. 🗺️ Térkép
-
-| Gomb | Hatás |
+## 4. 🗺️ Map
+| Button or gesture | Effect |
 |---|---|
-| `+` `−` | nagyítás |
-| 🗂️ | ⚪ részletes → 🟢 takarékos → 🟠 offline |
-| 🧭 | észak felül ⇄ menetirány felül |
-| ◎ | vissza a saját helyedre (elhúzás után látszik) |
-| ⤢ | teljes képernyő, élő adatokkal |
+| `+` `−`, two-finger pinch | zoom |
+| two-finger twist | turn the map (every map, also in the log) |
+| 🧭 | first sets a turned map back; while recording it then switches heading up ⇄ north up |
+| 🗂️ | ⚪ detailed → 🟢 data saver → 🟠 offline |
+| ◎ | back to your position (shown after dragging) |
+| ⤢ | full screen, with small live graphs while recording |
 
-📶 **Mobiladat:** a már látott csempék a telefonon maradnak, ismert körön alig fogyaszt.
+## 5. ⛰️ Following a route
+1. **Load route (GPX)**.
+2. **⇩ Offline** downloads the map along the route (use wifi).
+3. **To watch** sends it to the watch; ZoRide must be open there.
+4. **Other** loads another file, **Remove** deletes the route from the phone and the watch.
 
-## 5. ⛰️ Útvonal követése
-1. **Útvonal betöltése (GPX).**
-2. **⇩ Offline:** a térkép előre letöltése (otthon, wifin).
-3. **Órára:** a vonal átküldése (az órán legyen nyitva a ZoRide).
-4. **Másik** / **Törlés:** csere vagy eltávolítás.
+These four actions stay visible while recording.
 
-**Profil színei:** 🔵 lejtő · 🟢 sík · 🟡 3% · 🟠 6% · 🔴 10%+
+Profile colours: 🔵 downhill · 🟢 flat · 🟡 3% · 🟠 6% · 🔴 10%+
 
-**Menet közben:** hátralévő táv és szint, a következő emelkedő teteje, várható érkezés. Letérésnél vörös keret és irány a vonalhoz.
+## 6. ⌚ Watch
 
-## 6. ⌚ Az óra
+Supported: **fenix 3 HR** (used on a real watch), **fenix 8 47 mm** and **fenix 9 Pro Solar 51 mm** (tried in the simulator only). The percentage beside the workout time is the **watch** battery; everything called *battery* or *charge* in the menu and on the Reserves screen means the **e-bike**.
 
-### Gombok
-| Gomb | Kezdőképernyőn | Rögzítés közben |
+### Buttons
+| Button | Start screen | While recording |
 |---|---|---|
-| ▶️ START | indítás | szünet-menü |
-| ↩️ BACK | kilépés | kör (lap) |
-| UP / DOWN | sportág választása | lapozás |
-| UP hosszan | beállítások | beállítások |
+| START (top right) | start | pause menu |
+| BACK / LAP (bottom right) | exit | **new lap** |
+| UP / DOWN | choose sport | change screen |
+| long UP | settings | settings |
 
-### Szünet-menü
-- **Resume:** folytatás
-- **Stop and save:** mentés → összegző → pihenőidő → bezárás
-- **Discard:** ⚠️ azonnal eldobja és bezár
+Pause menu: **Resume**, **Stop and save**, **Discard** (⚠️ discards immediately).
 
-### Beállítások
-Theme · Auto pause · mezők sportáganként · Weight · Rest HR · Max HR · Light (always/button) · Bike · Bike weight · Surface
+### Screens
+| | |
+|:---:|---|
+| <img src="img/watch-main.png" width="200" alt="Main screen"> | **Main.** Time of day and watch battery beside the workout time. Average speed and distance. The large number on the left is the current speed; the **small number beside it** is the average of the **last full kilometre** (or mile). The large number on the right is the heart rate; the **small number beside it** is the **average heart rate** of the activity. Then cadence, power, grade. The dot shows the phone link. |
+| <img src="img/watch-effort.png" width="200" alt="Now, average, max"> | **Now · average · max** of speed, heart rate and power. |
+| <img src="img/watch-terrain.png" width="200" alt="Terrain"> | **Terrain.** Altitude, ascent and descent, steepest down and up, current grade, VO₂max, calories. |
+| <img src="img/watch-laps.png" width="200" alt="Laps"> | **Laps.** Automatic kilometre (mile) laps until you first press BACK; from then on only your own laps. The top row `>` is the running lap: distance, time, average power. |
+| <img src="img/watch-motion.png" width="200" alt="Motion"> | **Motion.** Impact (from the phone), acceleration and braking: now and maximum. |
+| <img src="img/watch-reserves.png" width="200" alt="Reserves"> | **Reserves.** Estimated **e-bike** battery and range (`WATCH %` is the watch itself), distance and direction to the start (or distance left and arrival with a route), time to sunset, watch battery, clock. |
 
-## 7. 🔄 Adatok behozása
+There is also a map screen with the travelled line and the route.
 
-| Forrás | Hogyan |
-|---|---|
-| ❤️ Health Connect | **Szinkron**, egyszer engedélyezed |
-| 📦 Fájl | **Importálás**: FIT, CSV, ZIP |
-| 🟦 Garmin | **Beállítás → Garmin személyes API-kulcs**; utána magától |
+### Settings (long UP)
+Assist and surface, fields of the main screen, auto pause, light, theme, remove route, and **My setup**: bike, bike weight, motor limit, battery capacity and charge, your weight, resting and maximum heart rate. After changing a value the watch returns to **My setup**. The watch and the phone keep **separate** settings, and the watch keeps them through app updates.
 
-Az ismétlődő aktivitásokat az app összevonja. A törölt importált elem nem jön vissza.
+## 7. 🔄 Bringing in data
+- ❤️ Health Connect: **Sync**, grant access once.
+- 📦 Files: **Import** FIT, CSV or ZIP.
+- 🟦 Garmin: **Settings → Garmin personal API key**, then automatic.
 
-## 8. 📊 Elemzés
-- **Összevetés:** a folyó hét/hónap az előző ugyanannyi napjával.
-- **Évek:** január 1-től a mai napig, évek egymás mellett.
-- **Terhelés és regeneráció:** pulzusból és időből becsült.
-- **Heti terv:** könnyű, hosszú és kemény napok pulzustartománnyal; fáradtságnál könnyít.
-- **Aktivitás megnyitása:** útvonal, görbék, körök, zónák, legjobb szakaszok.
+## 8. 📜 Log and activity details
 
-## 9. 🤖 AI edző
-1. [Claude Console](https://platform.claude.com/) → API-kulcs.
-2. **Beállítás → Claude API-kulcs** → beillesztés → **Mentés**.
-3. **Elemzés → Elemzés kérése.**
+<img src="img/detail.png" width="300" alt="Activity details"> <img src="img/fullchart.png" width="300" alt="Full screen chart">
 
-Kapsz **összegzést**, **elemzést** és **7 napos javaslatot**. A hívás fizetős, és számok mennek az Anthropichoz (név és útvonal nem).
+Open an activity from the **Log**. First come distance, time, speed or pace, heart rate, ascent, highest point, cadence, power and temperature, then the best efforts, the map and the charts. Each chart shows **min · average · max**; while you touch it, it shows the value at your finger. **Zoom** opens it full screen. Further down: details, biggest climb, laps and zones.
 
-## 10. ⚙️ Beállítások
-Nyelv · mértékegységek · háttér (sötét/világos) · kiemelőszín · testsúly · kerékpár típusa és súlya · pulzus · automatikus szünet · érzékelők · kulcsok · adatok.
+## 9. 📊 Stats
+
+<img src="img/load.png" width="260" alt="Load and recovery">
+
+Current week/month against the same number of earlier days, year against year, estimated load and recovery, weekly plan with heart rate ranges. 
+
+## 10. 🤖 AI coach
+1. Create an API key in the [Claude Console](https://platform.claude.com/).
+2. **Settings → Claude API key** → paste → **Save**.
+3. **Stats → request an analysis.**
+
+Calls are billed to you. Numbers are sent to Anthropic; names and routes are not.
