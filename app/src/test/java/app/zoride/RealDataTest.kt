@@ -1,8 +1,12 @@
 package app.zoride
 
+import app.zoride.data.Detail
+import app.zoride.data.parseFit
+import app.zoride.data.walk
+import app.zoride.ui.detail.title
+import java.io.File
 import org.junit.Assume.assumeTrue
 import org.junit.Test
-import java.io.File
 
 /** Az órából lemásolt valódi fájlok ellenőrzése; ha nincs adat/ mappa, kimarad. */
 class RealDataTest {

@@ -1,5 +1,6 @@
 package app.zoride
 
+import app.zoride.ui.charts.Window
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

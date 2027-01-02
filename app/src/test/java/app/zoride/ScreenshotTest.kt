@@ -1,21 +1,46 @@
 package app.zoride
 
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import app.zoride.data.Detail
+import app.zoride.data.Health
+import app.zoride.data.Lap
+import app.zoride.data.Sample
+import app.zoride.map.LocalTiles
+import app.zoride.model.Lang
+import app.zoride.model.Sport
+import app.zoride.model.Workout
+import app.zoride.record.Point
+import app.zoride.record.Track
+import app.zoride.ui.Accent
+import app.zoride.ui.Actions
+import app.zoride.ui.AppTheme
+import app.zoride.ui.LocalStars
+import app.zoride.ui.SettingsScreen
+import app.zoride.ui.SettingsState
+import app.zoride.ui.Shell
+import app.zoride.ui.Stars
+import app.zoride.ui.Tab
+import app.zoride.ui.charts.FullChart
+import app.zoride.ui.detail.DetailScreen
+import app.zoride.ui.home.HomeScreen
+import app.zoride.ui.home.StatsScreen
+import app.zoride.ui.key
+import app.zoride.ui.record.RecordScreen
 import com.github.takahirom.roborazzi.captureRoboImage
+import java.time.LocalDate
+import java.time.ZoneOffset
+import kotlin.math.cos
+import kotlin.math.sin
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.LocalDate
-import java.time.ZoneOffset
-import kotlin.math.cos
-import kotlin.math.sin
 
 /** Mintaadatos képernyőképek a kinézet ellenőrzéséhez (build/screenshots). */
 @RunWith(RobolectricTestRunner::class)

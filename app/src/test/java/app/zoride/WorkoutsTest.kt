@@ -1,9 +1,27 @@
 package app.zoride
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import app.zoride.data.sameRecording
+import app.zoride.map.fitZoom
+import app.zoride.map.project
+import app.zoride.model.Advice
+import app.zoride.model.Sport
+import app.zoride.model.Workout
+import app.zoride.model.hrvStatus
+import app.zoride.model.load
+import app.zoride.model.loadRatio
+import app.zoride.model.merge
+import app.zoride.model.metersPerBeat
+import app.zoride.model.parseCsv
+import app.zoride.model.recommend
+import app.zoride.model.riderPower
+import app.zoride.model.rmssd
+import app.zoride.model.weekly
+import app.zoride.model.yearly
+import app.zoride.watch.watchSummary
 import java.time.LocalDate
 import java.time.ZoneOffset
+import org.junit.Assert.assertEquals
+import org.junit.Test
 
 class WorkoutsTest {
     private val zone = ZoneOffset.UTC

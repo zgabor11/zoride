@@ -1,10 +1,21 @@
 package app.zoride
 
+import app.zoride.garmin.Night
+import app.zoride.model.PlanDay
+import app.zoride.model.PlanEffort
+import app.zoride.model.Sport
+import app.zoride.model.WeekPlan
+import app.zoride.model.Workout
+import app.zoride.model.date
+import app.zoride.model.eased
+import app.zoride.model.fatigue
+import app.zoride.model.monday
+import app.zoride.model.weekPlan
+import java.time.LocalDate
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.ZoneOffset
 
 class WeekPlanTest {
     private val today = LocalDate.of(2026, 12, 31)

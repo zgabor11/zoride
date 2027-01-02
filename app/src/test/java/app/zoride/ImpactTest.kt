@@ -1,5 +1,12 @@
 package app.zoride
 
+import app.zoride.data.parseFit
+import app.zoride.model.Sport
+import app.zoride.model.Workout
+import app.zoride.model.merge
+import app.zoride.model.parseCsv
+import app.zoride.record.Point
+import app.zoride.record.Track
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

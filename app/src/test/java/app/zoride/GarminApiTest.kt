@@ -1,5 +1,8 @@
 package app.zoride
 
+import app.zoride.garmin.GarminApi
+import app.zoride.model.Sport
+import app.zoride.model.Workout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

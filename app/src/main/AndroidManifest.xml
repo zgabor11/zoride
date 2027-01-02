@@ -55,7 +55,7 @@
         </activity>
 
         <service
-            android:name=".RecorderService"
+            android:name=".record.RecorderService"
             android:exported="false"
             android:foregroundServiceType="location" />
 

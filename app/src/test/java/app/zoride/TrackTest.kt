@@ -1,5 +1,9 @@
 package app.zoride
 
+import app.zoride.data.parseFit
+import app.zoride.model.Sport
+import app.zoride.record.Point
+import app.zoride.record.Track
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test

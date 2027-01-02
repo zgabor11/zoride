@@ -1,16 +1,11 @@
 package app.zoride
 
-import kotlin.concurrent.thread
-import kotlinx.coroutines.delay
-import androidx.compose.runtime.DisposableEffect
-import android.view.WindowManager
-import android.os.Build
-import android.location.LocationManager
-import android.content.pm.PackageManager
 import android.Manifest
-import android.app.Activity
+import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.os.Build
 import android.os.Bundle
-import android.widget.TextView
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -20,10 +15,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -36,13 +32,68 @@ import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.lifecycle.lifecycleScope
+import app.zoride.data.Backup
+import app.zoride.data.Detail
+import app.zoride.data.Health
+import app.zoride.data.Settings
+import app.zoride.data.Store
+import app.zoride.data.backfillPower
+import app.zoride.data.deleteRecording
+import app.zoride.data.findFit
+import app.zoride.data.healthPermissions
+import app.zoride.data.importFile
+import app.zoride.data.mergeOverlaps
+import app.zoride.data.parseFit
+import app.zoride.data.readHealth
+import app.zoride.data.readHealthConnect
+import app.zoride.data.restoreRecordings
+import app.zoride.garmin.GarminApi
+import app.zoride.model.Bike
+import app.zoride.model.Heart
+import app.zoride.model.Lang
+import app.zoride.model.Sport
+import app.zoride.model.SummaryDialog
+import app.zoride.model.Units
+import app.zoride.model.Workout
+import app.zoride.model.load
+import app.zoride.model.merge
+import app.zoride.model.tr
+import app.zoride.model.window
+import app.zoride.record.RecorderService
+import app.zoride.record.Recording
+import app.zoride.record.Sensors
+import app.zoride.route.Routes
+import app.zoride.ui.Actions
+import app.zoride.ui.AppTheme
+import app.zoride.ui.Background
+import app.zoride.ui.LocalDelete
+import app.zoride.ui.LocalStars
+import app.zoride.ui.SettingsScreen
+import app.zoride.ui.SettingsState
+import app.zoride.ui.Shell
+import app.zoride.ui.Stars
+import app.zoride.ui.Tab
+import app.zoride.ui.detail.DetailScreen
+import app.zoride.ui.detail.LocalRename
+import app.zoride.ui.home.ActivitiesScreen
+import app.zoride.ui.home.HomeScreen
+import app.zoride.ui.home.StatsScreen
+import app.zoride.ui.key
+import app.zoride.ui.record.RecordScreen
+import app.zoride.watch.LinkLog
+import app.zoride.watch.WatchLive
+import app.zoride.watch.sendToWatch
+import app.zoride.watch.watchSummary
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val exercisePermission = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
+
 private val permissions = setOf(
     exercisePermission,
     HealthPermission.getReadPermission(DistanceRecord::class),
@@ -389,18 +440,4 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-}
-
-class PrivacyActivity : Activity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(TextView(this).apply {
-            setPadding(48, 96, 48, 48)
-            textSize = 17f
-            text = "Az app csak olvassa az aktivitásaidat és az engedélyezett egészségadatokat, és a telefonon tárolja. " +
-                "Az időjárás-hőmérséklethez rögzítéskor a kerekített helyed az Open-Meteo szolgáltatáshoz kerül. " +
-                "Az aktivitásadatokat nem küldi el. A térképhez az OpenStreetMap vagy az OSM France szerveréről tölt le képeket, ebből a szerver látja, " +
-                "melyik környéket nézed. Ha az Órára gombot megnyomod, egy heti összesítés kerül a Garmin órádra."
-        })
-    }
 }
