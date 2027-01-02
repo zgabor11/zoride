@@ -13,6 +13,7 @@
 ![Android](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
 ![Monkey C](https://img.shields.io/badge/Monkey%20C-CIQ%201.4-000000)
+![CI](https://github.com/zgabor11/zoride/actions/workflows/ci.yml/badge.svg)
 ![Claude](https://img.shields.io/badge/AI%20coach-Claude%20Opus%205.6-D97757)
 ![Offline](https://img.shields.io/badge/offline-first-17B35A)
 
@@ -89,15 +90,23 @@ Dark and light theme · five highlight colours · Hungarian and English · km or
 
 ## 📚 Documentation
 
+- 🏗️ [Architecture and diagrams](docs/ARCHITECTURE.md)
+- 📝 [Changelog](CHANGELOG.md)
+- 🔒 [Privacy policy](PRIVACY.md)
+- 🏪 [Google Play checklist](docs/PLAY_STORE.md)
 - 📖 [User guide](docs/USER_GUIDE.md)
 - 🆘 [Help and FAQ](docs/HELP.md)
 - ✅ [Requirements](docs/REQUIREMENTS.md)
 - 🛠️ [Technical documentation](docs/DOCUMENTATION.md)
+- 🏗️ [Architecture and diagrams](docs/ARCHITECTURE.md)
+- 📝 [Changelog](CHANGELOG.md)
+- 🔒 [Privacy policy](PRIVACY.md)
+- 🏪 [Google Play checklist](docs/PLAY_STORE.md)
 
 ## 🚀 Quick start
 
 ```bash
-gradle testDebugUnitTest assembleDebug lintDebug
+sh gradlew testDebugUnitTest assembleDebug lintDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 

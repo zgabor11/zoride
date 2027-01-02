@@ -15,16 +15,10 @@ flowchart LR
   P -->|on request| C["🤖 Claude API"]
 ```
 
-## 🧱 Modules (`app/src/main/java/hu/zg/edzes`)
-| Area | Files |
-|---|---|
-| Recording | `RecorderService`, `Track`, `AutoPause`, `Sensors`, `Impact` |
-| Map and route | `RouteMap`, `Route`, `RouteProfile` |
-| Data | `Sources`, `Workouts`, `Fit`, `Health`, `GarminApi` |
-| Analysis | `Metrics`, `Power`, `Dashboard`, `WeekPlan`, `Ai` |
-| Watch link | `Watch`, `WatchLink`, `WatchLive` |
+## 🧱 Packages (`app/src/main/java/app/zoride`)
+See [ARCHITECTURE.md](ARCHITECTURE.md).
 
-The watch app is in `watch/app/` (Monkey C).
+The watch app is in `watch/app/`, the summary widget in `watch/widget/` (Monkey C).
 
 ## 💾 Storage
 `files/workouts.json` (list), `files/fit/<start_ms>.fit` (details), `files/garmin/*.json`, encrypted keys in preferences. The list is changed only through `Store.update { }`, which works on the fresh state, one thread at a time.
@@ -47,9 +41,9 @@ The watch app is in `watch/app/` (Monkey C).
 | Claude `claude-opus-5-6` | on button press | weekly and daily numbers |
 
 ## 🏗️ Build
-JDK 17+, Android SDK, Gradle 8.10.2:
+JDK 17+, Android SDK 36, Gradle wrapper:
 ```bash
-gradle testDebugUnitTest assembleDebug lintDebug
+sh gradlew testDebugUnitTest assembleDebug lintDebug
 ```
 Watch (Connect IQ SDK 9.3.1, your own developer key):
 ```bash

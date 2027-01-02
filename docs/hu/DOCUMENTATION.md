@@ -26,20 +26,10 @@ flowchart LR
 | `store/` | Connect IQ Store képek |
 | `docs/` | dokumentáció |
 
-## 🧱 Modulok (`app/src/main/java/hu/zg/edzes`)
+## 🧱 Csomagok (`app/src/main/java/app/zoride`)
+Lásd: [ARCHITECTURE.md](../ARCHITECTURE.md).
 
-| Terület | Fájl | Feladat |
-|---|---|---|
-| 🔴 | `RecorderService`, `Track` | előtér-szolgáltatás, felvétel |
-| 🔴 | `AutoPause`, `Sensors`, `Impact` | szünet, BLE, ütés |
-| 🗺️ | `RouteMap`, `Route`, `RouteProfile` | csempék, követés, profil |
-| 💾 | `Sources`, `Workouts`, `Fit` | tárolás, összevonás, FIT |
-| 💾 | `Health`, `GarminApi` | külső adatforrások |
-| 📊 | `Metrics`, `Power`, `Pace` | számítások |
-| 📊 | `Dashboard`, `DetailScreen`, `Charts`, `LiveCharts` | felület |
-| 📊 | `WeekPlan`, `GarminAnalysis`, `Ai` | terv, megállapítások, AI |
-| ⌚ | `Watch`, `WatchLink`, `WatchLive` | órakapcsolat |
-| 🎨 | `Theme`, `Lang`, `Shell`, `SettingsScreen` | megjelenés |
+Az órás alkalmazás a `watch/app/`, az összesítő widget a `watch/widget/` mappában van (Monkey C).
 
 ## 💾 Adatmodell
 
@@ -92,9 +82,9 @@ Hely (rögzítés), előtér-szolgáltatás és értesítés, Bluetooth (óra, �
 ## 🏗️ Fordítás
 
 ### 📱 Telefon
-JDK 17+, Android SDK, Gradle 8.10.2.
+JDK 17+, Android SDK 36, Gradle wrapper.
 ```bash
-gradle testDebugUnitTest assembleDebug lintDebug
+sh gradlew testDebugUnitTest assembleDebug lintDebug
 ```
 
 ### ⌚ Óra

@@ -13,6 +13,7 @@
 ![Android](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
 ![Monkey C](https://img.shields.io/badge/Monkey%20C-CIQ%201.4-000000)
+![CI](https://github.com/zgabor11/zoride/actions/workflows/ci.yml/badge.svg)
 ![Claude](https://img.shields.io/badge/AI%20edz%C5%91-Claude%20Opus%205.6-D97757)
 ![Offline](https://img.shields.io/badge/offline-first-17B35A)
 ![Nyelv](https://img.shields.io/badge/nyelv-HU%20%7C%20EN-1E88FF)
@@ -107,13 +108,17 @@ Sötét és világos téma · öt kiemelőszín · magyar és angol · km vagy m
 | 🆘 [Súgó és GYIK](docs/hu/HELP.md) | ha valami nem megy |
 | ✅ [Követelmények](docs/hu/REQUIREMENTS.md) | mit kell tudnia |
 | 🛠️ [Műszaki dokumentáció](docs/hu/DOCUMENTATION.md) | aki fejleszti |
+| 🏗️ [Architektúra és ábrák](docs/ARCHITECTURE.md) | aki fejleszti |
+| 📝 [Változásnapló](CHANGELOG.md) | mi változott |
+| 🔒 [Adatvédelmi tájékoztató](PRIVACY.md) | mindenki |
+| 🏪 [Play Áruház teendők](docs/PLAY_STORE.md) | aki kiadja |
 
 ## 🚀 Gyors indulás
 
 ```bash
 git clone <ez a tár>
 cd zoride
-gradle testDebugUnitTest assembleDebug lintDebug
+sh gradlew testDebugUnitTest assembleDebug lintDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 

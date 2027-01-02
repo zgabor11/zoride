@@ -9,12 +9,12 @@ plugins {
 
 android {
     namespace = "app.zoride"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.zoride"
         minSdk = 29
-        targetSdk = 34
+        targetSdk = 36
         // A kódszám minden fordításnál nő, így az újabb APK mindig frissítésnek számít.
         versionCode = (System.currentTimeMillis() / 60_000).toInt()
         versionName = "3.0"

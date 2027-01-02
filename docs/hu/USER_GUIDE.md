@@ -115,3 +115,7 @@ Kapsz **összegzést**, **elemzést** és **7 napos javaslatot**. A hívás fize
 
 ## 10. ⚙️ Beállítások
 Nyelv · mértékegységek · háttér (sötét/világos) · kiemelőszín · testsúly · kerékpár típusa és súlya · pulzus · automatikus szünet · érzékelők · kulcsok · adatok.
+
+## 💾 Mentés és visszaállítás
+
+**Beállítások → ZoRide → Mentés fájlba**: az aktivitások, felvételek, az útvonal és a beállítások egyetlen ZIP fájlba kerülnek. A **Visszaállítás** ezt tölti be ezen vagy másik telefonon, és felülírja az azonos nevűeket. API-kulcs és Garmin-belépés nincs benne, azokat újra meg kell adni. A fájlt tartsd titokban: nyomvonalakat és egészségadatokat tartalmaz.

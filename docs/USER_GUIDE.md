@@ -105,3 +105,7 @@ Current week/month against the same number of earlier days, year against year, e
 3. **Stats → request an analysis.**
 
 Calls are billed to you. Numbers are sent to Anthropic; names and routes are not.
+
+## 💾 Backup and restore
+
+**Settings → ZoRide → Back up to file** saves your activities, recordings, route and settings into one ZIP. **Restore** loads it on this or another phone and overwrites items with the same name. API keys and the Garmin sign-in are not included; enter them again. Keep the file private: it holds your tracks and health data.
