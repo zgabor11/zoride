@@ -115,6 +115,8 @@ Sötét és világos téma · öt kiemelőszín · magyar és angol · km vagy m
 
 ## 🚀 Gyors indulás
 
+📦 [A legfrissebb APK letöltése](https://github.com/zgabor11/zoride/releases/latest/download/ZoRide.apk) · vagy fordítsd le magad:
+
 ```bash
 git clone <ez a tár>
 cd zoride

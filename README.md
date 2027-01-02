@@ -105,6 +105,8 @@ Dark and light theme · five highlight colours · Hungarian and English · km or
 
 ## 🚀 Quick start
 
+📦 [Download the latest APK](https://github.com/zgabor11/zoride/releases/latest/download/ZoRide.apk) · or build it yourself:
+
 ```bash
 sh gradlew testDebugUnitTest assembleDebug lintDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
