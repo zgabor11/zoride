@@ -6,7 +6,7 @@
 
 ```mermaid
 flowchart LR
-  W["⌚ fenix 3 HR<br/>watch-live"] <-->|Connect IQ| P["📱 ZoRide app"]
+  W["⌚ fenix 3 HR<br/>watch/app"] <-->|Connect IQ| P["📱 ZoRide app"]
   S["💓 BLE érzékelők"] --> P
   HC["❤️ Health Connect"] --> P
   G["🟦 Garmin Personal API"] --> P
@@ -21,8 +21,8 @@ flowchart LR
 | Mappa | Tartalom |
 |---|---|
 | `app/` | Android app (Kotlin, Jetpack Compose) |
-| `watch-live/` | élő órás alkalmazás (Monkey C) |
-| `watch/` | órás widget |
+| `watch/app/` | élő órás alkalmazás (Monkey C) |
+| `watch/widget/` | órás widget |
 | `store/` | Connect IQ Store képek |
 | `docs/` | dokumentáció |
 
@@ -100,7 +100,7 @@ gradle testDebugUnitTest assembleDebug lintDebug
 ### ⌚ Óra
 Connect IQ SDK 9.3.1 és saját fejlesztői kulcs.
 ```bash
-cd watch-live
+cd watch/app
 java -jar <SDK>/bin/monkeybrains.jar -e -f monkey.jungle -o ../ZoRide.iq -y <developer_key.der> -l 0 -r
 ```
 

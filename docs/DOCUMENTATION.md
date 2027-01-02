@@ -24,7 +24,7 @@ flowchart LR
 | Analysis | `Metrics`, `Power`, `Dashboard`, `WeekPlan`, `Ai` |
 | Watch link | `Watch`, `WatchLink`, `WatchLive` |
 
-The watch app is in `watch-live/` (Monkey C).
+The watch app is in `watch/app/` (Monkey C).
 
 ## 💾 Storage
 `files/workouts.json` (list), `files/fit/<start_ms>.fit` (details), `files/garmin/*.json`, encrypted keys in preferences. The list is changed only through `Store.update { }`, which works on the fresh state, one thread at a time.
@@ -53,7 +53,7 @@ gradle testDebugUnitTest assembleDebug lintDebug
 ```
 Watch (Connect IQ SDK 9.3.1, your own developer key):
 ```bash
-cd watch-live
+cd watch/app
 java -jar <SDK>/bin/monkeybrains.jar -e -f monkey.jungle -o ../ZoRide.iq -y <developer_key.der> -l 0 -r
 ```
 Keys, packages and personal data are not in the repository.

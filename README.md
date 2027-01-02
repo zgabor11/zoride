@@ -26,15 +26,15 @@
 
 | Home | Recording | Activity in the log |
 |:---:|:---:|:---:|
-| <img src="docs/img/dashboard.png" width="250" alt="Home screen"> | <img src="docs/img/recording.png" width="250" alt="Recording screen"> | <img src="docs/img/detail.png" width="250" alt="Activity details"> |
+| <img src="docs/images/dashboard.png" width="250" alt="Home screen"> | <img src="docs/images/recording.png" width="250" alt="Recording screen"> | <img src="docs/images/detail.png" width="250" alt="Activity details"> |
 
 | Chart, full screen | Load and recovery | Settings |
 |:---:|:---:|:---:|
-| <img src="docs/img/fullchart.png" width="250" alt="Full screen chart"> | <img src="docs/img/load.png" width="250" alt="Load estimate"> | <img src="docs/img/settings-en.png" width="250" alt="Settings"> |
+| <img src="docs/images/fullchart.png" width="250" alt="Full screen chart"> | <img src="docs/images/load.png" width="250" alt="Load estimate"> | <img src="docs/images/settings-en.png" width="250" alt="Settings"> |
 
 ### ⌚ Watch (fenix 3 HR)
 
-<img src="docs/img/watch-screens.png" width="732" alt="Main, now/average/max, terrain, laps, motion and reserves screens">
+<img src="docs/images/watch-screens.png" width="732" alt="Main, now/average/max, terrain, laps, motion and reserves screens">
 
 *All pictures show made-up sample data; the phone map background is intentionally blank.*
 

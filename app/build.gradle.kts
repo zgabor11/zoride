@@ -8,16 +8,16 @@ plugins {
 }
 
 android {
-    namespace = "hu.zg.edzes"
+    namespace = "app.zoride"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "hu.zg.edzes"
+        applicationId = "app.zoride"
         minSdk = 29
         targetSdk = 34
         // A kódszám minden fordításnál nő, így az újabb APK mindig frissítésnek számít.
         versionCode = (System.currentTimeMillis() / 60_000).toInt()
-        versionName = "2.4"
+        versionName = "3.0"
     }
 
     // A kiadási aláírókulcs a tárolón kívül van; nélküle a release aláírás nélkül készül.

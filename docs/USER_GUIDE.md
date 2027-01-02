@@ -11,7 +11,7 @@
 
 ## 2. 📱 Screens
 
-<img src="img/dashboard.png" width="260" alt="Home screen"> <img src="img/settings-en.png" width="260" alt="Settings">
+<img src="images/dashboard.png" width="260" alt="Home screen"> <img src="images/settings-en.png" width="260" alt="Settings">
 
 | Tab | Content |
 |---|---|
@@ -23,7 +23,7 @@
 
 ## 3. 🔴 Recording
 
-<img src="img/recording.png" width="300" alt="Recording screen">
+<img src="images/recording.png" width="300" alt="Recording screen">
 
 1. Open **Workout**, pick Cycling, Running, Walking or Car.
 2. Press **● Start** (green). You may switch the screen off.
@@ -70,12 +70,12 @@ Pause menu: **Resume**, **Stop and save**, **Discard** (⚠️ discards immediat
 ### Screens
 | | |
 |:---:|---|
-| <img src="img/watch-main.png" width="200" alt="Main screen"> | **Main.** Time of day and watch battery beside the workout time. Average speed and distance. The large number on the left is the current speed; the **small number beside it** is the average of the **last full kilometre** (or mile). The large number on the right is the heart rate; the **small number beside it** is the **average heart rate** of the activity. Then cadence, power, grade. The dot shows the phone link. |
-| <img src="img/watch-effort.png" width="200" alt="Now, average, max"> | **Now · average · max** of speed, heart rate and power. |
-| <img src="img/watch-terrain.png" width="200" alt="Terrain"> | **Terrain.** Altitude, ascent and descent, steepest down and up, current grade, VO₂max, calories. |
-| <img src="img/watch-laps.png" width="200" alt="Laps"> | **Laps.** Automatic kilometre (mile) laps until you first press BACK; from then on only your own laps. The top row `>` is the running lap: distance, time, average power. |
-| <img src="img/watch-motion.png" width="200" alt="Motion"> | **Motion.** Impact (from the phone), acceleration and braking: now and maximum. |
-| <img src="img/watch-reserves.png" width="200" alt="Reserves"> | **Reserves.** Estimated **e-bike** battery and range (`WATCH %` is the watch itself), distance and direction to the start (or distance left and arrival with a route), time to sunset, watch battery, clock. |
+| <img src="images/watch-main.png" width="200" alt="Main screen"> | **Main.** Time of day and watch battery beside the workout time. Average speed and distance. The large number on the left is the current speed; the **small number beside it** is the average of the **last full kilometre** (or mile). The large number on the right is the heart rate; the **small number beside it** is the **average heart rate** of the activity. Then cadence, power, grade. The dot shows the phone link. |
+| <img src="images/watch-effort.png" width="200" alt="Now, average, max"> | **Now · average · max** of speed, heart rate and power. |
+| <img src="images/watch-terrain.png" width="200" alt="Terrain"> | **Terrain.** Altitude, ascent and descent, steepest down and up, current grade, VO₂max, calories. |
+| <img src="images/watch-laps.png" width="200" alt="Laps"> | **Laps.** Automatic kilometre (mile) laps until you first press BACK; from then on only your own laps. The top row `>` is the running lap: distance, time, average power. |
+| <img src="images/watch-motion.png" width="200" alt="Motion"> | **Motion.** Impact (from the phone), acceleration and braking: now and maximum. |
+| <img src="images/watch-reserves.png" width="200" alt="Reserves"> | **Reserves.** Estimated **e-bike** battery and range (`WATCH %` is the watch itself), distance and direction to the start (or distance left and arrival with a route), time to sunset, watch battery, clock. |
 
 There is also a map screen with the travelled line and the route.
 
@@ -89,13 +89,13 @@ Assist and surface, fields of the main screen, auto pause, light, theme, remove 
 
 ## 8. 📜 Log and activity details
 
-<img src="img/detail.png" width="300" alt="Activity details"> <img src="img/fullchart.png" width="300" alt="Full screen chart">
+<img src="images/detail.png" width="300" alt="Activity details"> <img src="images/fullchart.png" width="300" alt="Full screen chart">
 
 Open an activity from the **Log**. First come distance, time, speed or pace, heart rate, ascent, highest point, cadence, power and temperature, then the best efforts, the map and the charts. Each chart shows **min · average · max**; while you touch it, it shows the value at your finger. **Zoom** opens it full screen. Further down: details, biggest climb, laps and zones.
 
 ## 9. 📊 Stats
 
-<img src="img/load.png" width="260" alt="Load and recovery">
+<img src="images/load.png" width="260" alt="Load and recovery">
 
 Current week/month against the same number of earlier days, year against year, estimated load and recovery, weekly plan with heart rate ranges. 
 

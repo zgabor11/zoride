@@ -1,13 +1,17 @@
 .gradle/
+.kotlin/
 build/
 local.properties
+# kimenetek
+dist/
 *.apk
+*.aab
 *.prg
-developer_key*
-adat/
-watch-live/bin/
 *.iq
-.kotlin/
-watch/bin/
+watch/*/bin/
+# kulcsok es szemelyes adatok
+developer_key*
 *.jks
+*.keystore
 keystore.properties
+adat/

@@ -35,7 +35,7 @@
 
 | Kezdőlap | Rögzítés | Elemzés | Beállítás (angolul) |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/img/dashboard.png" width="200"> | <img src="docs/img/recording.png" width="200"> | <img src="docs/img/load.png" width="200"> | <img src="docs/img/settings-en.png" width="200"> |
+| <img src="docs/images/dashboard.png" width="200"> | <img src="docs/images/recording.png" width="200"> | <img src="docs/images/load.png" width="200"> | <img src="docs/images/settings-en.png" width="200"> |
 
 *A képek kitalált mintaadatokkal készültek; a térképháttér szándékosan üres.*
 
@@ -141,4 +141,4 @@ Az edzésadatok a telefonon maradnak. Nincs reklám és követés. Kifelé csak 
 - Grafikon: érintés közben az érték, elengedve min · átlag · max.
 - Óra: a pulzus melletti kis szám az átlagpulzus, a sebesség melletti az utolsó teljes km átlaga; fenix 8 (47 mm) és fenix 9 Pro Solar (51 mm) támogatás (eddig csak szimulátorban); pontos idő és töltöttség, nagyobb színes számok, **BACK = kézi kör**.
 
-![Órás képernyők](docs/img/watch-screens.png)
+![Órás képernyők](docs/images/watch-screens.png)

@@ -11,5 +11,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "edzes-dashboard"
+rootProject.name = "zoride"
 include(":app")
