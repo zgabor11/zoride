@@ -144,12 +144,14 @@ fun RouteMap(
     controls: Boolean = false,
     /** Rögzítés közben: a térkép magától a menetirányba fordul (az iránytűvel kapcsolható). */
     steering: Boolean = false,
+    /** A kis térkép magassága; 0 esetén az alapértelmezett. */
+    height: Int = 0,
 ) {
     var full by remember { mutableStateOf(false) }
     Column {
         // A nagy térkép gombja a térképen van, így nem foglal külön sort.
         Box {
-            Map(points, color, if (controls) 280.dp else 190.dp, verticalDrag = false, speeds = speeds, planned = planned, controls = controls, steering = steering)
+            Map(points, color, if (height > 0) height.dp else if (controls) 280.dp else 190.dp, verticalDrag = false, speeds = speeds, planned = planned, controls = controls, steering = steering)
             // Kis jel, de a koppintható felület marad elég nagy.
             Text(
                 "⤢",
@@ -447,6 +449,7 @@ private fun Map(points: List<Pair<Double, Double>>, color: Color, height: Dp, ve
                 verticalDrag = verticalDrag,
                 onPinch = { fx, fy, _, _, panX, panY ->
                     // Két ujj minden irányba mozgatja is a térképet, a kicsit is.
+                    MapTouch.holding = true
                     pan((panX * width).toDouble(), (panY * tall).toDouble())
                     pinch *= if (fx != 1f) fx else fy
                     if (pinch > 1.5f) { changeZoom(1); pinch = 1f }
@@ -454,6 +457,7 @@ private fun Map(points: List<Pair<Double, Double>>, color: Color, height: Dp, ve
                 },
                 onDrag = { dx, dy, _ -> pan((dx * width).toDouble(), if (verticalDrag) (dy * tall).toDouble() else 0.0) },
                 onTap = {},
+                onRelease = { MapTouch.holding = false },
                 // A kis remegés nagyításkor nem forgat: az első 10 fok után indul.
                 onTurn = { angle ->
                     if (twisted != 0f) twisted -= angle
@@ -596,4 +600,9 @@ private fun Map(points: List<Pair<Double, Double>>, color: Color, height: Dp, ve
             color = Color.White, fontSize = 6.5.sp,
         )
     }
+}
+
+/** Amíg két ujj van egy térképen, az alatta lévő lap nem görög. */
+object MapTouch {
+    var holding by androidx.compose.runtime.mutableStateOf(false)
 }

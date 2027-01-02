@@ -82,8 +82,8 @@ private fun Themed(content: @Composable () -> Unit) = MaterialTheme(
 )
 
 @Composable
-fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(
-    modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Surface).padding(16.dp),
+fun Panel(modifier: Modifier = Modifier, vertical: androidx.compose.ui.unit.Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) = Column(
+    modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Surface).padding(horizontal = 16.dp, vertical = vertical),
     content = content,
 )
 

@@ -1,9 +1,12 @@
 package hu.zg.edzes
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -133,8 +136,19 @@ fun axisLabel(position: Float, route: RouteLine?): String =
 
 @Composable
 fun AxisToggle() {
+    // Keret nélkül: csak a kiválasztott kap színes hátteret.
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(!ChartAxis.distance, { ChartAxis.distance = false }, { Text(tr("Idő", "Time")) })
-        FilterChip(ChartAxis.distance, { ChartAxis.distance = true }, { Text(tr("Táv", "Distance")) })
+        listOf(false to tr("Idő", "Time"), true to tr("Táv", "Distance")).forEach { (distance, label) ->
+            val chosen = ChartAxis.distance == distance
+            Text(
+                label,
+                Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                    .background(if (chosen) Highlight else Raised)
+                    .clickable { ChartAxis.distance = distance }
+                    .padding(horizontal = 24.dp, vertical = 10.dp),
+                color = if (chosen) androidx.compose.ui.graphics.Color.White else Ink,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            )
+        }
     }
 }

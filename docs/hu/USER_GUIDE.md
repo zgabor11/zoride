@@ -76,12 +76,18 @@
 | UP hosszan | beállítások | beállítások |
 
 ### Szünet-menü
+Felül az eddigi idő, táv, átlagsebesség (gyalog tempó) és átlagpulzus látszik.
+
 - **Resume:** folytatás
-- **Stop and save:** mentés → összegző → pihenőidő → bezárás
-- **Discard:** ⚠️ azonnal eldobja és bezár
+- **Save:** mentés → összegző → pihenőidő → bezárás
+- **Discard:** külön **DISCARD?** képernyő kérdez rá; alapból a *No, keep it* van kijelölve, eldobni a *Yes, discard* pontot kell választani
+- **Start:** légvonalbeli táv és irány a rajthoz (ha van GPS)
+- **Settings:** a beállítások
 
 ### Beállítások
-Theme · Auto pause · mezők sportáganként · Weight · Rest HR · Max HR · Light (always/button) · Bike · Bike weight · Surface
+Assist (e-bike) · Surface · mezők sportáganként · Auto pause · Light (always/button) · Theme · Remove route (ha van útvonal) · **My setup:** Bike · Bike weight · Limit, akku és töltöttség (e-bike) · Weight · Rest HR · Max HR
+
+UP / DOWN lépked, START lépteti a kijelölt értéket.
 
 ## 7. 🔄 Adatok behozása
 

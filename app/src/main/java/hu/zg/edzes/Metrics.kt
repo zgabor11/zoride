@@ -150,7 +150,10 @@ private fun heartBetween(marks: List<Mark>, from: Int, to: Int): Int? =
     marks.subList(from, to + 1).mapNotNull { it.heart }.takeIf { it.isNotEmpty() }?.average()?.toInt()
 
 /** A megadott távok legjobb ideje; csak azok, amelyeknél hosszabb volt az aktivitás. Az idő a megállásokat is tartalmazza. */
-fun bestEfforts(marks: List<Mark>, distances: List<Double> = listOf(1000.0, 5000.0, 10_000.0, 20_000.0, 40_000.0)): List<Effort> =
+fun bestEfforts(
+    marks: List<Mark>,
+    distances: List<Double> = listOf(400.0, 1000.0, 2000.0, 3000.0, 5000.0, 10_000.0, 20_000.0, 30_000.0, 40_000.0, 50_000.0, 75_000.0, 100_000.0),
+): List<Effort> =
     distances.mapNotNull { distance ->
         var best: Effort? = null
         var i = 0

@@ -110,7 +110,7 @@ class RouteTest {
         // A vonaltól keletre a legközelebbi pont nyugatra van.
         assertEquals(270.0, route.progress(47.0025, 19.001).bearing, 1.0)
         val dense = Route((0..2000).map { RoutePoint(47.0 + it * 0.00002, 19.0 + 0.002 * kotlin.math.sin(it / 40.0), null) })
-        val small = dense.simplified(100)
+        val small = dense.simplified(30)
         assertTrue(small.size in 3..100)
         assertEquals(dense.points.first(), small.first())
         assertEquals(dense.points.last(), small.last())

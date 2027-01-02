@@ -58,9 +58,9 @@ class MetricsTest {
         // 1 km 5 m/s-mal, majd 1 km 10 m/s-mal, 100 méterenként mérve.
         val track = (0..20).map { Mark(if (it <= 10) it * 20f else 200f + (it - 10) * 10f, it * 100.0, null) }
         val efforts = bestEfforts(track)
-        assertEquals(listOf(1000.0), efforts.map { it.meters })
-        assertEquals(100f, efforts[0].seconds, 0.01f)
-        assertEquals(36f, efforts[0].speed, 0.01f)
+        assertEquals(listOf(400.0, 1000.0, 2000.0), efforts.map { it.meters })
+        assertEquals(100f, efforts[1].seconds, 0.01f)
+        assertEquals(36f, efforts[1].speed, 0.01f)
     }
 
     @Test

@@ -46,6 +46,8 @@ fun Modifier.chartGestures(
         var mode = Mode.UNDECIDED
         var last = down.position
         onPress((down.position.x / size.width).coerceIn(0f, 1f))
+        // Akkor is lefut, ha a nagyítás miatt a figyelés újraindul.
+        try {
         while (true) {
             val event = awaitPointerEvent()
             val pressed = event.changes.filter { it.pressed }
@@ -93,6 +95,8 @@ fun Modifier.chartGestures(
             }
         }
         if (mode == Mode.UNDECIDED) onTap((last.x / size.width).coerceIn(0f, 1f))
-        onRelease()
+        } finally {
+            onRelease()
+        }
     }
 }

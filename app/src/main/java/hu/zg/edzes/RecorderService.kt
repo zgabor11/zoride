@@ -116,9 +116,13 @@ object Recording {
     }
 
     private fun store(context: Context, track: Track, end: Long) {
-        saveFit(context, track.start, track.toFit(end))
+        val fit = track.toFit(end)
+        saveFit(context, track.start, fit)
+        // A csúcsértékek a saját fájlból jönnek, hogy egyezzenek a grafikonnal, ne egy másik forrásból.
+        val own = parseFit(fit)?.workout
+        val workout = track.workout(end).let { it.copy(peaks = own?.peaks.orEmpty(), normalized = own?.normalized) }
         val store = Store(context)
-        store.update { merge(it, listOf(track.workout(end))) }
+        store.update { merge(it, listOf(workout)) }
     }
 }
 

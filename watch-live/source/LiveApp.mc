@@ -139,7 +139,16 @@ class LiveApp extends App.AppBase {
             Sensor.SENSOR_BIKEPOWER, Sensor.SENSOR_FOOTPOD, Sensor.SENSOR_TEMPERATURE]);
         // Feliratkozas nelkul a csuklos pulzusmero nem ad erteket.
         Sensor.enableSensorEvents(method(:onSensor));
-        setPlan(getProperty("route"), getProperty("routeAt"));
+        // A regi, suru utvonaltol inditaskor betelt a memoria: a telefon mar ritkabbat kuld.
+        var route = getProperty("route");
+        if (route != null && route.size() > 60) {
+            deleteProperty("route");
+            deleteProperty("routeAt");
+            route = null;
+            notice = "Resend route";
+            noticeLeft = 10;
+        }
+        setPlan(route, getProperty("routeAt"));
         if (Comm has :registerForPhoneAppMessages) {
             Comm.registerForPhoneAppMessages(method(:onPhone));
         }
@@ -188,7 +197,9 @@ class LiveApp extends App.AppBase {
 
     // Uj (vagy torolt: null) utvonal; a kovetes elorol kezdodik.
     function setPlan(points, at) {
+        // A regi utvonal memoriaja felszabadul, mielott az uj felepul.
         plan = null;
+        planMeters = null;
         joined = false;
         lost = false;
         off = null;
@@ -559,6 +570,10 @@ class LiveApp extends App.AppBase {
             motorWh = 0.0;
             saved = false;
             maxPower = null;
+            vo2Now = null;
+            vo2Top = null;
+            topSpeed = null;
+            priorSpeed = 0.0;
             maxAltitude = null;
             maxUp = null;
             maxDown = null;
@@ -657,7 +672,7 @@ class LiveApp extends App.AppBase {
         }
         var info = Activity.getActivityInfo();
         result = {
-            "time" => info.timerTime, "dist" => info.elapsedDistance, "avg" => info.averageSpeed, "max" => info.maxSpeed,
+            "time" => info.timerTime, "dist" => info.elapsedDistance, "avg" => info.averageSpeed, "max" => topSpeed,
             "hr" => info.averageHeartRate, "maxHr" => info.maxHeartRate, "up" => info.totalAscent, "kcal" => info.calories,
             "rest" => recovery(info)
         };
@@ -863,7 +878,7 @@ class LiveApp extends App.AppBase {
         }
         var speed = info.currentSpeed;
         power = null;
-        if (info.currentPower != null) {
+        if (sport == 0 && info.currentPower != null) {
             // Parositott teljesitmenymero eseten a mert ertek.
             power = info.currentPower;
         } else if (speed != null && sport == 0) {
@@ -880,9 +895,27 @@ class LiveApp extends App.AppBase {
                 motorWh += motorNow / 0.75 / 3600.0;
             }
         } else if (speed != null && sport == 1) {
-            power = (1.04 * weight() * speed).toNumber();
+            // A beragadt vagy ugro GPS-sebesseg ne adjon tobb szaz wattot.
+            power = (1.04 * weight() * (speed > 7 ? 7.0 : speed)).toNumber();
         } else if (speed != null && sport == 2) {
-            power = (0.52 * weight() * speed).toNumber();
+            power = (0.52 * weight() * (speed > 3 ? 3.0 : speed)).toNumber();
+        }
+        // Gyalog lepes nelkul nincs watt: ulve egy GPS-ugras sem adhat csucserteket.
+        if (sport != 0) {
+            var walked = dailySteps();
+            stillFor = walked == lastSteps ? stillFor + 1 : 0;
+            lastSteps = walked;
+            var step = info.currentCadence != null ? info.currentCadence : cadence;
+            if (power != null && (step == null || step == 0) && stillFor >= 10) {
+                power = 0;
+            }
+        }
+        if (recording() && speed != null) {
+            var steady = speed < priorSpeed ? speed : priorSpeed;
+            if (topSpeed == null || steady > topSpeed) {
+                topSpeed = steady;
+            }
+            priorSpeed = speed;
         }
         if (recording()) {
             // Az utesmezot csak akkor vesszuk fel, ha a telefon tenyleg kuld adatot.
@@ -975,6 +1008,7 @@ class LiveApp extends App.AppBase {
                 }
             }
             estimate(info);
+            momentary(info);
             track(info);
             autoLap(info);
             if (info.elapsedDistance != null && info.timerTime != null && info.elapsedDistance >= (units + 1) * unit()) {
@@ -983,6 +1017,40 @@ class LiveApp extends App.AppBase {
                     lastUnit = unit() * 1000.0 / (info.timerTime - unitStart);
                 }
                 unitStart = info.timerTime;
+            }
+        }
+    }
+
+    // A pillanatnyi (kisimitott) es a legnagyobb becsles a mostani pulzusbol es teljesitmenybol.
+    var vo2Now = null;
+    var vo2Top = null;
+    // Legnagyobb sebesseg ket egymast koveto meresbol, hogy egy GPS-ugras ne szamitson.
+    var topSpeed = null;
+    hidden var priorSpeed = 0.0;
+    // Lepesszamlalo, ha az ora nem ad utemet.
+    hidden var lastSteps = 0;
+    hidden var stillFor = 100;
+
+    hidden function momentary(info) {
+        if (heart == null || info.timerTime == null || info.timerTime < 60000 || info.currentSpeed == null) {
+            return;
+        }
+        var reserve = heartReserve(heart);
+        if (reserve < 0.4 || reserve > 1.0) {
+            return;
+        }
+        var oxygen = 3.5 + (sport == 2 ? 0.1 : 0.2) * info.currentSpeed * 60;
+        if (sport == 0) {
+            if (power == null || power == 0) {
+                return;
+            }
+            oxygen = 7 + 10.8 * power / weight();
+        }
+        var value = 3.5 + (oxygen - 3.5) / reserve;
+        if (value >= 15 && value <= 85) {
+            vo2Now = vo2Now == null ? value : vo2Now * 0.95 + value * 0.05;
+            if (info.timerTime >= 120000 && (vo2Top == null || vo2Now > vo2Top)) {
+                vo2Top = vo2Now;
             }
         }
     }
@@ -1084,9 +1152,9 @@ class LiveApp extends App.AppBase {
 
     function send() {
         // Egyszerre csak egy uzenet legyen uton.
-        // Ha a visszajelzes elmarad (pl. megszakadt a Bluetooth), 10 mp utan ujra kuldunk,
+        // Ha a visszajelzes elmarad (pl. megszakadt a Bluetooth), 30 mp utan ujra kuldunk (surubben a kuldesi sor betelik),
         // kulonben a kuldes orokre leallna.
-        if (pending && ticks - sentAt < 10) {
+        if (pending && ticks - sentAt < 30) {
             return;
         }
         pending = true;
@@ -1169,17 +1237,18 @@ class LiveView extends Ui.View {
         text(dc, cx, 1, Gfx.FONT_XTINY, Gfx.COLOR_WHITE, state);
         var seconds = data["time"] == null || app.session == null ? 0 : data["time"] / 1000;
         var clock = (seconds / 3600).format("%d") + ":" + (seconds / 60 % 60).format("%02d") + ":" + (seconds % 60).format("%02d");
-        big(dc, cx, 11, ink(app), clock, w, Gfx.FONT_NUMBER_MILD);
+        big(dc, cx, 12, ink(app), clock, w, Gfx.FONT_MEDIUM);
         // Az ido ket oldalan az ora es a toltottseg.
         var now = System.getClockTime();
-        text(dc, w * 23 / 100, 22, Gfx.FONT_XTINY, soft(app), now.hour.format("%d") + ":" + now.min.format("%02d"));
-        text(dc, w * 77 / 100, 22, Gfx.FONT_XTINY, soft(app), System.getSystemStats().battery.format("%.0f") + "%");
+        text(dc, w * 22 / 100, 23, Gfx.FONT_XTINY, soft(app), now.hour.format("%d") + ":" + now.min.format("%02d"));
+        text(dc, w * 78 / 100, 23, Gfx.FONT_XTINY, soft(app), System.getSystemStats().battery.format("%.0f") + "%");
 
         // Felso ket mezo.
         for (var i = 0; i < 2; i++) {
             var id = app.field(i);
             var x = w * (i == 0 ? 29 : 71) / 100;
-            big(dc, x, 42, color(app, id), value(app, data, id), w * 40 / 100, Gfx.FONT_NUMBER_MILD);
+            big(dc, x, 42, app.light() ? Gfx.COLOR_BLACK : color(app, id), value(app, data, id), w * 40 / 100,
+                Gfx.FONT_LARGE);
             text(dc, x, 76, Gfx.FONT_XTINY, soft(app), label(id).toLower());
         }
 
@@ -1228,21 +1297,35 @@ class LiveView extends Ui.View {
     }
 
     hidden function label(id) {
-        var labels = [ "km/h", "km", "bpm", "AVG km/h", "CAD", "WATT", "GRADE",
-            "ALT m", "ASC m", "KCAL", "MAX km/h", "AVG HR", "CLOCK" ];
-        if (App.getApp().miles()) {
-            labels[0] = "mph";
-            labels[1] = "mi";
-            labels[3] = "AVG mph";
-            labels[10] = "MAX mph";
+        // Tomb nelkul, mint a szineknel.
+        var app = App.getApp();
+        var foot = app.onFoot();
+        if (id == 0) {
+            return foot ? "min/" + app.distanceUnit() : app.speedUnit();
+        } else if (id == 1) {
+            return app.distanceUnit();
+        } else if (id == 2) {
+            return "bpm";
+        } else if (id == 3) {
+            return "AVG " + (foot ? "/" + app.distanceUnit() : app.speedUnit());
+        } else if (id == 4) {
+            return foot ? "STEPS" : "CAD";
+        } else if (id == 5) {
+            return "WATT";
+        } else if (id == 6) {
+            return "GRADE";
+        } else if (id == 7) {
+            return "ALT m";
+        } else if (id == 8) {
+            return "ASC m";
+        } else if (id == 9) {
+            return "KCAL";
+        } else if (id == 10) {
+            return foot ? "BEST /" + app.distanceUnit() : "MAX " + app.speedUnit();
+        } else if (id == 11) {
+            return "AVG HR";
         }
-        if (App.getApp().onFoot()) {
-            labels[0] = "min/" + App.getApp().distanceUnit();
-            labels[3] = "AVG /" + App.getApp().distanceUnit();
-            labels[4] = "STEPS";
-            labels[10] = "BEST /" + App.getApp().distanceUnit();
-        }
-        return labels[id];
+        return "CLOCK";
     }
 
     hidden function value(app, data, id) {
@@ -1261,7 +1344,7 @@ class LiveView extends Ui.View {
         } else if (id == 5) {
             return number(data["pow"], 1, "%d");
         } else if (id == 6) {
-            return number(app.grade, 1, "%+.1f");
+            return number(app.grade, 1, "%+.0f");
         } else if (id == 7) {
             return number(info.altitude, 1, "%.0f");
         } else if (id == 8) {
@@ -1269,7 +1352,7 @@ class LiveView extends Ui.View {
         } else if (id == 9) {
             return number(info.calories, 1, "%d");
         } else if (id == 10) {
-            return app.speedText(info.maxSpeed);
+            return app.speedText(app.topSpeed);
         } else if (id == 11) {
             return number(info.averageHeartRate, 1, "%d");
         }
@@ -1279,11 +1362,24 @@ class LiveView extends Ui.View {
 
     // Mezonkent allando szin: sotet hatteren elenk, vilagoson sotet arnyalat.
     hidden function color(app, id) {
-        var dark = [ 0x55FF55, 0xFFFF00, 0xFF5555, 0x00FFFF, 0xFF55FF, 0xFFAA00, 0xFFAAAA,
-            0xFFFFFF, 0xFFAA00, 0x55FF55, 0x55FF55, 0xFF5555, 0xFFFFFF ];
-        var bright = [ 0x005500, 0x000000, 0xAA0000, 0x0000AA, 0x550055, 0xAA5500, 0x550000,
-            0x000000, 0xAA5500, 0x005500, 0x005500, 0xAA0000, 0x000000 ];
-        return app.light() ? bright[id] : dark[id];
+        // Tombok nelkul: minden rajzolaskor lefut, es a foglalasba belefulladt az ora.
+        var light = app.light();
+        if (id == 0 || id == 9 || id == 10) {
+            return light ? 0x005500 : 0x55FF55;
+        } else if (id == 2 || id == 11) {
+            return light ? 0xAA0000 : 0xFF5555;
+        } else if (id == 5 || id == 8) {
+            return light ? 0xAA5500 : 0xFFAA00;
+        } else if (id == 1) {
+            return light ? 0x000000 : 0xFFFF00;
+        } else if (id == 3) {
+            return light ? 0x0000AA : 0x00FFFF;
+        } else if (id == 4) {
+            return light ? 0x550055 : 0xFF55FF;
+        } else if (id == 6) {
+            return light ? 0x550000 : 0xFFAAAA;
+        }
+        return light ? 0x000000 : 0xFFFFFF;
     }
 
     hidden function tone(app, color) {
@@ -1301,12 +1397,10 @@ class LiveView extends Ui.View {
 
     // Szam nagy szambetuvel; betus ertek (pl. "NE", "DARK") a legnagyobb szovegbetuvel.
     hidden function figure(dc, x, y, color, value, room) {
-        var code = value.toCharArray()[0];
-        var font = (code >= '0' && code <= '9') ? Gfx.FONT_NUMBER_MILD : Gfx.FONT_LARGE;
-        if (dc.getTextWidthInPixels(value, font) > room) {
-            font = Gfx.FONT_MEDIUM;
-        }
-        text(dc, x, y, font, color, value);
+        // Ugyanaz a szeles betu, mint a fo kepernyo felso mezoinel; a sor kozepere igazitva.
+        var font = dc.getTextWidthInPixels(value, Gfx.FONT_LARGE) > room ? Gfx.FONT_MEDIUM : Gfx.FONT_LARGE;
+        dc.setColor(color, Gfx.COLOR_TRANSPARENT);
+        stroke(dc, x, y + 16, font, value, Gfx.TEXT_JUSTIFY_CENTER | Gfx.TEXT_JUSTIFY_VCENTER);
     }
 
     hidden function soft(app) {
@@ -1332,8 +1426,9 @@ class LiveView extends Ui.View {
 
     // Also sor: nagy szam, alatta kisbetus felirat.
     hidden function cell(dc, x, y, label, value, color, soft) {
-        var font = dc.getTextWidthInPixels(value, Gfx.FONT_NUMBER_MILD) > 50 || value.substring(0, 1).equals("+") ? Gfx.FONT_MEDIUM : Gfx.FONT_NUMBER_MILD;
-        text(dc, x, y - 4, font, color, value);
+        var font = dc.getTextWidthInPixels(value, Gfx.FONT_LARGE) > 52 ? Gfx.FONT_MEDIUM : Gfx.FONT_LARGE;
+        dc.setColor(color, Gfx.COLOR_TRANSPARENT);
+        stroke(dc, x, y + 12, font, value, Gfx.TEXT_JUSTIFY_CENTER | Gfx.TEXT_JUSTIFY_VCENTER);
         text(dc, x, y + 22, Gfx.FONT_XTINY, soft, label.toLower());
     }
 
@@ -1345,7 +1440,13 @@ class LiveView extends Ui.View {
             font = Gfx.FONT_NUMBER_MILD;
         }
         dc.setColor(color, Gfx.COLOR_TRANSPARENT);
-        stroke(dc, x, y + 20, font, value, Gfx.TEXT_JUSTIFY_CENTER | Gfx.TEXT_JUSTIFY_VCENTER);
+        var justify = Gfx.TEXT_JUSTIFY_CENTER | Gfx.TEXT_JUSTIFY_VCENTER;
+        stroke(dc, x, y + 20, font, value, justify);
+        if (font == Gfx.FONT_NUMBER_MEDIUM) {
+            // A sebesseg es a pulzus: egy-egy pixellel jobbra-balra is, hogy szelesebb legyen.
+            stroke(dc, x - 1, y + 20, font, value, justify);
+            stroke(dc, x + 1, y + 20, font, value, justify);
+        }
     }
 
     hidden function line(dc, y, w) {
@@ -1381,14 +1482,14 @@ class LiveView extends Ui.View {
         text(dc, columns[0], 24, Gfx.FONT_XTINY, soft(app), "NOW");
         text(dc, columns[1], 24, Gfx.FONT_XTINY, soft(app), "MAX");
         var rows = [
-            [ "IMPACT G", app.shownImpact > 0 ? app.shownImpact.format("%.1f") : "--", app.topImpact > 0 ? app.topImpact.format("%.1f") : "--" ],
             [ "ACCEL", (now > 0 ? now : 0.0).format("%.1f"), app.topAccel.format("%.1f") ],
-            [ "BRAKE", (now < 0 ? -now : 0.0).format("%.1f"), app.topBrake.format("%.1f") ]
+            [ "BRAKE", (now < 0 ? -now : 0.0).format("%.1f"), app.topBrake.format("%.1f") ],
+            [ "IMPACT G", app.shownImpact > 0 ? app.shownImpact.format("%.1f") : "--", app.topImpact > 0 ? app.topImpact.format("%.1f") : "--" ]
         ];
         for (var r = 0; r < rows.size(); r++) {
             var y = 50 + r * 44;
             line(dc, y - 2, w);
-            var color = tone(app, [ Gfx.COLOR_RED, Gfx.COLOR_GREEN, Gfx.COLOR_ORANGE ][r]);
+            var color = r == 2 && app.light() ? Gfx.COLOR_BLACK : tone(app, [ Gfx.COLOR_GREEN, Gfx.COLOR_ORANGE, Gfx.COLOR_YELLOW ][r]);
             text(dc, w * 22 / 100, y + 11, Gfx.FONT_XTINY, color, rows[r][0]);
             for (var i = 0; i < 2; i++) {
                 figure(dc, columns[i], y + 2, color, rows[r][i + 1], w * 24 / 100);
@@ -1435,19 +1536,16 @@ class LiveView extends Ui.View {
         }
         var rows = [
             [ way[0], way[1], way[2], way[3], Gfx.COLOR_BLUE, Gfx.COLOR_ORANGE ],
-            [ "SUNSET IN", daylight(app), "WATCH %", System.getSystemStats().battery.format("%.0f"), Gfx.COLOR_YELLOW, Gfx.COLOR_GREEN ]
+            [ "SUNSET", daylight(app), "WATCH %", System.getSystemStats().battery.format("%.0f"), Gfx.COLOR_YELLOW, Gfx.COLOR_GREEN ]
         ];
         pairs(dc, app, rows, ebike ? 50 : 36, ebike ? 49 : 55);
 
         line(dc, 149, w);
         var clock = System.getClockTime();
         text(dc, w / 2, 150, Gfx.FONT_NUMBER_MEDIUM, ink(app), clock.hour.format("%d") + ":" + clock.min.format("%02d"));
-        if (app.temperature != null) {
-            text(dc, w / 2, 195, Gfx.FONT_XTINY, soft(app), app.temperature.format("%.0f") + " C");
-        }
     }
 
-    // Napnyugtaig hatralevo ido (o:pp) a helybol es a datumbol; sotetben "DARK".
+    // Napnyugta helyi ido szerint (o:pp) a helybol es a datumbol; sotetben "DARK".
     hidden function daylight(app) {
         if (app.here == null) {
             return "--";
@@ -1476,8 +1574,10 @@ class LiveView extends Ui.View {
         if (up >= sunset - sunrise) {
             return "DARK";
         }
-        var left = (sunset - sunrise - up) / 60;
-        return (left / 60).format("%d") + ":" + (left % 60).format("%02d");
+        var clock = System.getClockTime();
+        var offset = clock.hour * 3600 + clock.min * 60 + clock.sec - second;
+        var local = ((sunset + offset + 172800) % 86400) / 60;
+        return (local / 60).format("%d") + ":" + (local % 60).format("%02d");
     }
 
     // Mentes utan: osszesito, majd a becsult pihenoido.
@@ -1509,29 +1609,28 @@ class LiveView extends Ui.View {
     hidden function effort(dc, app, data) {
         var info = Activity.getActivityInfo();
         var w = dc.getWidth();
-        var columns = [ w * 23 / 100, w / 2, w * 77 / 100 ];
+        var columns = [ w * 21 / 100, w / 2, w * 79 / 100 ];
         var heads = [ "NOW", "AVG", "MAX" ];
         for (var i = 0; i < 3; i++) {
             // A felso sorban szukebb a kor: a fejlec beljebb kerul.
-            text(dc, w * (30 + i * 20) / 100, 21, Gfx.FONT_XTINY, soft(app), heads[i]);
+            text(dc, w * (30 + i * 20) / 100, 14, Gfx.FONT_XTINY, soft(app), heads[i]);
         }
         var average = app.averagePower();
         var rows = [
-            [ app.onFoot() ? "min/" + app.distanceUnit() : app.speedUnit(), app.speedText(data["spd"]), app.speedText(info.averageSpeed), app.speedText(info.maxSpeed), Gfx.COLOR_BLUE ],
-            [ "bpm", number(data["hr"], 1, "%d"), number(info.averageHeartRate, 1, "%d"), number(info.maxHeartRate, 1, "%d"), Gfx.COLOR_RED ],
-            [ "WATT", number(data["pow"], 1, "%d"), number(average, 1, "%d"), number(app.maxPower, 1, "%d"), Gfx.COLOR_ORANGE ]
+            [ app.onFoot() ? "min/" + app.distanceUnit() : app.speedUnit(), app.speedText(data["spd"]), app.speedText(info.averageSpeed), app.speedText(app.topSpeed), Gfx.COLOR_BLUE ],
+            [ "bpm", number(data["hr"], 1, "%d"), number(info.averageHeartRate, 1, "%d"), number(info.maxHeartRate, 1, "%d"), app.light() ? Gfx.COLOR_RED : 0xFF5555 ],
+            [ "WATT", number(data["pow"], 1, "%d"), number(average, 1, "%d"), number(app.maxPower, 1, "%d"), Gfx.COLOR_ORANGE ],
+            [ "VO2max", number(app.vo2Now, 1, "%.0f"), number(app.vo2, 1, "%.0f"), number(app.vo2Top, 1, "%.0f"), Gfx.COLOR_GREEN ]
         ];
         for (var r = 0; r < rows.size(); r++) {
-            var y = 40 + r * 51;
-            line(dc, y - 2, w);
-            text(dc, w / 2, y, Gfx.FONT_XTINY, rows[r][4], rows[r][0]);
+            var y = 33 + r * 42;
+            line(dc, y - 1, w);
+            text(dc, w / 2, y, Gfx.FONT_XTINY, tone(app, rows[r][4]), rows[r][0]);
             for (var i = 0; i < 3; i++) {
                 // Ha nem fer el az oszlopban, kisebb betu, hogy ne logjon a szomszedba.
-                figure(dc, columns[i], y + 15, app.light() ? Gfx.COLOR_BLACK : (i == 0 ? rows[r][4] : ink(app)), rows[r][i + 1], w * 27 / 100);
+                figure(dc, r == 3 ? w * (28 + i * 22) / 100 : columns[i], y + 11, app.light() ? Gfx.COLOR_BLACK : (i == 0 ? rows[r][4] : ink(app)), rows[r][i + 1], w * 27 / 100);
             }
         }
-        text(dc, w / 2, 192, Gfx.FONT_XTINY, soft(app),
-            app.onFoot() ? "STEPS " + number(app.steps(), 1, "%d") : "CAD " + number(data["cad"], 1, "%d"));
     }
 
     // Magassag es emelkedes parokban.
@@ -1543,7 +1642,7 @@ class LiveView extends Ui.View {
             [ "ALT m", number(info.altitude, 1, "%.0f"), "MAX ALT", number(app.maxAltitude, 1, "%.0f"), Gfx.COLOR_GREEN, Gfx.COLOR_GREEN ],
             [ "ASCENT", number(info.totalAscent, 1, "%.0f"), "DESCENT", number(descent, 1, "%.0f"), Gfx.COLOR_ORANGE, Gfx.COLOR_BLUE ],
             null,
-            [ "VO2max", number(app.vo2, 1, "%.1f"), "KCAL", number(info.calories, 1, "%d"), Gfx.COLOR_BLUE, Gfx.COLOR_PINK ]
+            [ "TEMP C", number(app.temperature, 1, "%.0f"), "KCAL", number(info.calories, 1, "%d"), Gfx.COLOR_BLUE, Gfx.COLOR_PINK ]
         ];
         for (var r = 0; r < rows.size(); r++) {
             var y = 19 + r * 46;
@@ -1562,7 +1661,7 @@ class LiveView extends Ui.View {
                 continue;
             }
             for (var i = 0; i < 2; i++) {
-                var x = w * (i == 0 ? 30 : 70) / 100;
+                var x = w * (i == 0 ? (r == 3 ? 33 : 30) : (r == 3 ? 67 : 70)) / 100;
                 text(dc, x, y, Gfx.FONT_XTINY, soft(app), rows[r][i * 2]);
                 figure(dc, x, y + 14, tone(app, rows[r][4 + i]), rows[r][i * 2 + 1], w * 38 / 100);
             }
@@ -1684,198 +1783,273 @@ class LiveView extends Ui.View {
 }
 
 function showPauseMenu() {
-    var menu = new Ui.Menu();
-    menu.setTitle("Paused");
-    menu.addItem("Resume", :resume);
-    menu.addItem("Stop and save", :save);
-    menu.addItem("Discard", :discard);
-    Ui.pushView(menu, new PauseMenu(), Ui.SLIDE_UP);
+    showList(3, Ui.SLIDE_UP);
 }
 
-class PauseMenu extends Ui.MenuInputDelegate {
-    function initialize() {
-        MenuInputDelegate.initialize();
-    }
-
-    function onMenuItem(item) {
-        var app = App.getApp();
-        if (item == :resume) {
-            app.start();
-        } else if (item == :save) {
-            app.save();
-        } else if (item == :discard) {
-            app.discard();
-        }
-    }
+function showList(kind, slide) {
+    var view = new SetupView(kind);
+    Ui.pushView(view, new SetupDelegate(view), slide);
 }
 
 function showSettings() {
-    var app = App.getApp();
-    var limit = app.setting("autopause", 0);
-    var menu = new Ui.Menu();
-    menu.setTitle("Settings");
-    // Sorrend hasznalati gyakorisag szerint: elol, ami menet kozben valtozik; az egyszeri beallitas almenuben.
-    if (app.sport == 0 && app.setting("bike", 0) == 0) {
-        menu.addItem("Assist: " + app.assistNames()[app.setting("assist", 3)], :assist);
-    }
-    if (app.sport == 0) {
-        menu.addItem("Surface: " + [ "road", "gravel", "trail", "mud" ][app.setting("surface", 2)], :surface);
-    }
-    menu.addItem([ "Bike", "Run", "Walk" ][app.sport] + " fields", :fields);
-    menu.addItem(limit == 0 ? "Auto pause: off" : "Auto pause: " + (app.miles() ? (limit / 1.609344).format("%.1f") : limit) + " " + app.speedUnit(), :autopause);
-    menu.addItem(app.setting("backlight", 0) == 1 ? "Light: always" : "Light: button", :backlight);
-    menu.addItem(app.light() ? "Theme: light" : "Theme: dark", :theme);
-    if (app.plan != null) {
-        menu.addItem("Remove route", :noRoute);
-    }
-    menu.addItem("My setup", :setup);
-    Ui.pushView(menu, new SettingsMenu(), Ui.SLIDE_UP);
+    showList(0, Ui.SLIDE_UP);
 }
 
-function showSetup() {
-    var app = App.getApp();
-    var menu = new Ui.Menu();
-    menu.setTitle("My setup");
-    if (app.sport == 0) {
-        menu.addItem("Bike: " + app.bikeNames()[app.setting("bike", 0)], :bike);
-        menu.addItem("Bike weight: " + app.mass(app.bikeWeight()), :bikeWeight);
-        if (app.setting("bike", 0) == 0) {
-            menu.addItem(app.setting("limit", 1) == 1 ? "Limit: 25 km/h" : "Limit: none", :limit);
-            menu.addItem("E-bike battery: " + app.setting("capacity", 625) + " Wh", :capacity);
-            menu.addItem("E-bike charge: " + app.setting("charge", 100) + " %", :charge);
+// Sajat lista a rendszer menuje helyett: az sok memoriat foglal, es rogzites kozben elszallt tole az app.
+// kind: 0 beallitasok, 1 sajat adatok, 2 a fo kepernyo mezoi, 3 szunet, 4 elvetes megerositese.
+class SetupView extends Ui.View {
+    var at = 0;
+    var kind;
+
+    function initialize(which) {
+        View.initialize();
+        kind = which;
+    }
+
+    function rows() {
+        if (kind == 4) {
+            return [ :no, :yes ];
+        }
+        if (kind == 2) {
+            return [ 0, 1, 2, 3, 4, 5, 6 ];
+        }
+        var app = App.getApp();
+        if (kind == 3) {
+            // Elol a harom lezaro pont egyutt; az elvetes kulon kepernyon ker megerositest.
+            var pause = [ :resume, :save, :discard ];
+            if (app.here != null && app.lats.size() > 0) {
+                pause.add(:home);
+            }
+            pause.add(:settings);
+            return pause;
+        }
+        var ebike = app.sport == 0 && app.setting("bike", 0) == 0;
+        var rows = [];
+        if (kind == 0) {
+            // Elol, ami menet kozben valtozik.
+            if (ebike) {
+                rows.add(:assist);
+            }
+            if (app.sport == 0) {
+                rows.add(:surface);
+            }
+            rows.add(:fields);
+            rows.add(:autopause);
+            rows.add(:backlight);
+            rows.add(:theme);
+            if (app.plan != null) {
+                rows.add(:noRoute);
+            }
+            rows.add(:setup);
+            return rows;
+        }
+        if (app.sport == 0) {
+            rows.add(:bike);
+            rows.add(:bikeWeight);
+            if (ebike) {
+                rows.add(:limit);
+                rows.add(:capacity);
+                rows.add(:charge);
+            }
+        }
+        rows.add(:weight);
+        rows.add(:restHeart);
+        rows.add(:maxHeart);
+        return rows;
+    }
+
+    hidden function label(item) {
+        var app = App.getApp();
+        if (kind == 2) {
+            var places = [ "TL", "TR", "Big L", "Big R", "Low L", "Low M", "Low R" ];
+            var names = [ "Speed", "Distance", "Heart", "Avg speed", "Cadence", "Watt", "Grade",
+                "Altitude", "Ascent", "Calories", "Max speed", "Avg HR", "Clock" ];
+            return places[item] + ": " + names[app.field(item)];
+        }
+        if (item == :resume) {
+            return "Resume";
+        } else if (item == :save) {
+            return "Save";
+        } else if (item == :discard) {
+            return "Discard";
+        } else if (item == :no) {
+            return "No, keep it";
+        } else if (item == :yes) {
+            return "Yes, discard";
+        } else if (item == :settings) {
+            return "Settings >";
+        } else if (item == :home) {
+            // Legvonalban a rajthoz: tavolsag es irany.
+            var x = (app.lons[0] / 100000.0 - app.here[1]) * 111320.0 * Math.cos(app.here[0] * Math.PI / 180);
+            var y = (app.lats[0] / 100000.0 - app.here[0]) * 110540.0;
+            return "Start: " + (Math.sqrt(x * x + y * y) / app.unit()).format("%.1f") + " " + app.distanceUnit() + " " + app.compass(x, y);
+        } else if (item == :assist) {
+            return "Assist: " + app.assistNames()[app.setting("assist", 3)];
+        } else if (item == :surface) {
+            return "Surface: " + [ "road", "gravel", "trail", "mud" ][app.setting("surface", 2)];
+        } else if (item == :fields) {
+            return [ "Bike", "Run", "Walk" ][app.sport] + " fields >";
+        } else if (item == :autopause) {
+            var limit = app.setting("autopause", 0);
+            return limit == 0 ? "Pause: off" : "Pause: " + (app.miles() ? (limit / 1.609344).format("%.1f") : limit) + " " + app.speedUnit();
+        } else if (item == :backlight) {
+            return app.setting("backlight", 0) == 1 ? "Light: always" : "Light: button";
+        } else if (item == :theme) {
+            return app.light() ? "Theme: light" : "Theme: dark";
+        } else if (item == :noRoute) {
+            return "Remove route";
+        } else if (item == :setup) {
+            return "My setup >";
+        } else if (item == :bike) {
+            return "Bike: " + app.bikeNames()[app.setting("bike", 0)];
+        } else if (item == :bikeWeight) {
+            return "Bike wt: " + app.mass(app.bikeWeight());
+        } else if (item == :limit) {
+            return app.setting("limit", 1) == 1 ? "Limit: 25 km/h" : "Limit: none";
+        } else if (item == :capacity) {
+            return "Battery: " + app.setting("capacity", 625) + " Wh";
+        } else if (item == :charge) {
+            return "Charge: " + app.setting("charge", 100) + " %";
+        } else if (item == :weight) {
+            return "Weight: " + app.mass(app.weight());
+        } else if (item == :restHeart) {
+            return "Rest HR: " + app.setting("restHeart", 60);
+        }
+        return "Max HR: " + app.setting("maxHeart", 190);
+    }
+
+    function onUpdate(screen) {
+        var dc = canvas(screen);
+        var cx = dc.getWidth() / 2;
+        dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_BLACK);
+        dc.clear();
+        dc.drawText(cx, kind == 3 ? 6 : 10, Gfx.FONT_XTINY, [ "SETTINGS", "MY SETUP", "FIELDS", "PAUSED", "DISCARD?" ][kind], Gfx.TEXT_JUSTIFY_CENTER);
+        if (kind == 3) {
+            // Az eddigi ido es tav a lista felett.
+            var app = App.getApp();
+            var info = Activity.getActivityInfo();
+            var seconds = info == null || info.timerTime == null ? 0 : info.timerTime / 1000;
+            var far = info == null || info.elapsedDistance == null ? 0.0 : info.elapsedDistance;
+            dc.drawText(cx, 27, Gfx.FONT_SMALL, (seconds / 3600).format("%d") + ":" + (seconds / 60 % 60).format("%02d") + ":" + (seconds % 60).format("%02d")
+                + "  " + (far / app.unit()).format("%.1f") + " " + app.distanceUnit(), Gfx.TEXT_JUSTIFY_CENTER);
+            // Atlagsebesseg (gyalog tempo) es atlagpulzus.
+            var heart = info == null || info.averageHeartRate == null ? "--" : info.averageHeartRate.format("%d");
+            dc.drawText(cx, 51, Gfx.FONT_SMALL, app.speedText(info == null ? null : info.averageSpeed) + " "
+                + (app.onFoot() ? "/" + app.distanceUnit() : app.speedUnit()) + "  " + heart + " bpm", Gfx.TEXT_JUSTIFY_CENTER);
+        }
+        var list = rows();
+        var count = list.size();
+        if (kind == 4) {
+            // Ket valasz, korbeforgas nelkul.
+            for (var i = 0; i < count; i++) {
+                dc.setColor(i == at ? Gfx.COLOR_YELLOW : Gfx.COLOR_LT_GRAY, Gfx.COLOR_TRANSPARENT);
+                dc.drawText(cx, 80 + i * 44, Gfx.FONT_MEDIUM, label(list[i]), Gfx.TEXT_JUSTIFY_CENTER);
+            }
+            return;
+        }
+        for (var j = kind == 3 ? -1 : -2; j <= 2; j++) {
+            dc.setColor(j == 0 ? Gfx.COLOR_YELLOW : Gfx.COLOR_LT_GRAY, Gfx.COLOR_TRANSPARENT);
+            dc.drawText(cx, kind == 3 ? 112 + j * 30 : 94 + j * 34, j == 0 ? Gfx.FONT_MEDIUM : Gfx.FONT_SMALL, label(list[(at + j + count) % count]), Gfx.TEXT_JUSTIFY_CENTER);
         }
     }
-    menu.addItem("Weight", :weight);
-    menu.addItem("Rest HR: " + app.setting("restHeart", 60), :restHeart);
-    menu.addItem("Max HR: " + app.setting("maxHeart", 190), :maxHeart);
-    Ui.pushView(menu, new SettingsMenu(), Ui.SLIDE_LEFT);
 }
 
-class SettingsMenu extends Ui.MenuInputDelegate {
-    function initialize() {
-        MenuInputDelegate.initialize();
+class SetupDelegate extends Ui.BehaviorDelegate {
+    hidden var view;
+
+    function initialize(setup) {
+        BehaviorDelegate.initialize();
+        view = setup;
     }
 
-    function onMenuItem(item) {
+    function onNextPage() {
+        return move(1);
+    }
+
+    function onPreviousPage() {
+        return move(-1);
+    }
+
+    hidden function move(step) {
+        var count = view.rows().size();
+        view.at = (view.at + step + count) % count;
+        Ui.requestUpdate();
+        return true;
+    }
+
+    hidden function cycle(key, standard, count) {
         var app = App.getApp();
-        if (item == :setup) {
-            showSetup();
-        } else if (item == :noRoute) {
-            app.deleteProperty("route");
-            app.deleteProperty("routeAt");
-            app.setPlan(null, null);
+        app.setProperty(key, (app.setting(key, standard) + 1) % count);
+    }
+
+    // START: a kijelolt sor erteke lep egyet, a lista a helyen marad.
+    function onSelect() {
+        var app = App.getApp();
+        var item = view.rows()[view.at];
+        if (view.kind == 4) {
+            if (item == :yes) {
+                Ui.popView(Ui.SLIDE_DOWN);
+                app.discard();
+            } else {
+                var pause = new SetupView(3);
+                Ui.switchToView(pause, new SetupDelegate(pause), Ui.SLIDE_RIGHT);
+            }
+        } else if (view.kind == 3) {
+            if (item == :settings) {
+                showSettings();
+                return true;
+            }
+            if (item == :discard) {
+                var ask = new SetupView(4);
+                Ui.switchToView(ask, new SetupDelegate(ask), Ui.SLIDE_LEFT);
+                return true;
+            }
+            // Elobb a lista zarul be, utana a muvelet, ahogy a rendszer menujenel is.
+            Ui.popView(Ui.SLIDE_DOWN);
+            if (item == :resume) {
+                app.start();
+            } else if (item == :save) {
+                app.save();
+            } else {
+                app.page = 6;
+            }
+        } else if (view.kind == 2) {
+            app.setProperty("f2_" + item + "_" + app.sport, (app.field(item) + 1) % 13);
+        } else if (item == :assist) {
+            cycle("assist", 3, 5);
+        } else if (item == :surface) {
+            cycle("surface", 2, 4);
+        } else if (item == :fields) {
+            showList(2, Ui.SLIDE_LEFT);
+        } else if (item == :autopause) {
+            var limit = app.setting("autopause", 0);
+            app.setProperty("autopause", limit == 0 ? 3 : (limit >= 5 ? 0 : limit + 1));
         } else if (item == :backlight) {
             var on = app.setting("backlight", 0) == 1;
             app.setProperty("backlight", on ? 0 : 1);
             if (on && Attention has :backlight) {
                 Attention.backlight(false);
             }
-        } else if (item == :limit) {
-            app.setProperty("limit", app.setting("limit", 1) == 1 ? 0 : 1);
-            showSetup();
         } else if (item == :theme) {
             app.setProperty("light", !app.light());
-        } else if (item == :autopause) {
-            // Listabol: FEL/LE lepked, START valaszt.
-            var choices = new Ui.Menu();
-            choices.setTitle("Auto pause");
-            choices.addItem("Off", :ap0);
-            choices.addItem(App.getApp().miles() ? "1.9 mph" : "3 km/h", :ap3);
-            choices.addItem(App.getApp().miles() ? "2.5 mph" : "4 km/h", :ap4);
-            choices.addItem(App.getApp().miles() ? "3.1 mph" : "5 km/h", :ap5);
-            Ui.pushView(choices, new PauseDelegate(), Ui.SLIDE_LEFT);
-        } else if (item == :fields) {
-            var menu = new Ui.Menu();
-            menu.setTitle([ "Bike", "Run", "Walk" ][app.sport] + ": slot");
-            var places = [ "Top left", "Top right", "Big left", "Big right", "Bottom left", "Bottom mid", "Bottom right" ];
-            var ids = [ :s0, :s1, :s2, :s3, :s4, :s5, :s6 ];
-            for (var i = 0; i < places.size(); i++) {
-                menu.addItem(places[i], ids[i]);
-            }
-            Ui.pushView(menu, new SlotMenu(), Ui.SLIDE_UP);
-        } else if (item == :weight) {
-            Ui.pushView(new WeightView("weight"), new WeightDelegate("weight"), Ui.SLIDE_UP);
-        } else if (item == :restHeart) {
-            Ui.pushView(new WeightView("restHeart"), new WeightDelegate("restHeart"), Ui.SLIDE_UP);
-        } else if (item == :maxHeart) {
-            Ui.pushView(new WeightView("maxHeart"), new WeightDelegate("maxHeart"), Ui.SLIDE_UP);
-        } else if (item == :capacity) {
-            Ui.pushView(new WeightView("capacity"), new WeightDelegate("capacity"), Ui.SLIDE_UP);
-        } else if (item == :charge) {
-            Ui.pushView(new WeightView("charge"), new WeightDelegate("charge"), Ui.SLIDE_UP);
-        } else if (item == :bikeWeight) {
-            Ui.pushView(new WeightView("bike"), new WeightDelegate("bike"), Ui.SLIDE_UP);
+        } else if (item == :noRoute) {
+            app.deleteProperty("route");
+            app.deleteProperty("routeAt");
+            app.setPlan(null, null);
+            view.at = 0;
+        } else if (item == :setup) {
+            showList(1, Ui.SLIDE_LEFT);
         } else if (item == :bike) {
-            var bikes = new Ui.Menu();
-            bikes.setTitle("Which bike?");
-            var labels = app.bikeNames();
-            var keys = [ :b0, :b1, :b2, :b3 ];
-            for (var i = 0; i < labels.size(); i++) {
-                bikes.addItem(labels[i], keys[i]);
-            }
-            Ui.pushView(bikes, new BikeDelegate(), Ui.SLIDE_LEFT);
-        } else if (item == :assist) {
-            var assists = new Ui.Menu();
-            assists.setTitle("E-bike assist");
-            var names = app.assistNames();
-            var keys = [ :m0, :m1, :m2, :m3, :m4 ];
-            for (var i = 0; i < names.size(); i++) {
-                assists.addItem(names[i], keys[i]);
-            }
-            Ui.pushView(assists, new AssistDelegate(), Ui.SLIDE_LEFT);
-        } else if (item == :surface) {
-            var surfaces = new Ui.Menu();
-            surfaces.setTitle("Surface");
-            surfaces.addItem("Road", :road);
-            surfaces.addItem("Gravel", :gravel);
-            surfaces.addItem("Trail", :trail);
-            surfaces.addItem("Mud", :mud);
-            Ui.pushView(surfaces, new SurfaceDelegate(), Ui.SLIDE_LEFT);
+            cycle("bike", 0, 4);
+        } else if (item == :limit) {
+            app.setProperty("limit", app.setting("limit", 1) == 1 ? 0 : 1);
+        } else {
+            var key = item == :bikeWeight ? "bike" : (item == :capacity ? "capacity" : (item == :charge ? "charge"
+                : (item == :weight ? "weight" : (item == :restHeart ? "restHeart" : "maxHeart"))));
+            Ui.pushView(new WeightView(key), new WeightDelegate(key), Ui.SLIDE_UP);
         }
-    }
-}
-
-class SlotMenu extends Ui.MenuInputDelegate {
-    function initialize() {
-        MenuInputDelegate.initialize();
-    }
-
-    function onMenuItem(item) {
-        var ids = [ :s0, :s1, :s2, :s3, :s4, :s5, :s6 ];
-        var slot = 0;
-        for (var i = 0; i < ids.size(); i++) {
-            if (item == ids[i]) {
-                slot = i;
-            }
-        }
-        var menu = new Ui.Menu();
-        menu.setTitle("Show what?");
-        var names = [ "Speed", "Distance", "Heart rate", "Avg speed", "Cadence", "Watt", "Grade",
-            "Altitude", "Ascent", "Calories", "Max speed", "Avg HR", "Clock" ];
-        var choices = [ :f0, :f1, :f2, :f3, :f4, :f5, :f6, :f7, :f8, :f9, :f10, :f11, :f12 ];
-        for (var i = 0; i < names.size(); i++) {
-            menu.addItem(names[i], choices[i]);
-        }
-        Ui.pushView(menu, new FieldMenu(slot), Ui.SLIDE_UP);
-    }
-}
-
-class FieldMenu extends Ui.MenuInputDelegate {
-    hidden var slot;
-
-    function initialize(place) {
-        MenuInputDelegate.initialize();
-        slot = place;
-    }
-
-    function onMenuItem(item) {
-        var choices = [ :f0, :f1, :f2, :f3, :f4, :f5, :f6, :f7, :f8, :f9, :f10, :f11, :f12 ];
-        for (var i = 0; i < choices.size(); i++) {
-            if (item == choices[i]) {
-                var app = App.getApp();
-                app.setProperty("f2_" + slot + "_" + app.sport, i);
-            }
-        }
+        Ui.requestUpdate();
+        return true;
     }
 }
 
@@ -2060,15 +2234,10 @@ class WeightDelegate extends Ui.BehaviorDelegate {
         return change(1);
     }
 
-    // Beallitas utan vissza a My setup menube, a friss ertekekkel.
+    // Vissza a My setup listara, ugyanarra a sorra.
     function onSelect() {
-        Ui.popView(Ui.SLIDE_IMMEDIATE);
-        showSetup();
+        Ui.popView(Ui.SLIDE_DOWN);
         return true;
-    }
-
-    function onBack() {
-        return onSelect();
     }
 
     hidden function change(step) {
@@ -2090,51 +2259,6 @@ class WeightDelegate extends Ui.BehaviorDelegate {
         }
         Ui.requestUpdate();
         return true;
-    }
-}
-
-class PauseDelegate extends Ui.MenuInputDelegate {
-    function initialize() {
-        MenuInputDelegate.initialize();
-    }
-
-    function onMenuItem(item) {
-        var limit = item == :ap3 ? 3 : (item == :ap4 ? 4 : (item == :ap5 ? 5 : 0));
-        App.getApp().setProperty("autopause", limit);
-    }
-}
-
-class BikeDelegate extends Ui.MenuInputDelegate {
-    function initialize() {
-        MenuInputDelegate.initialize();
-    }
-
-    function onMenuItem(item) {
-        var bike = item == :b1 ? 1 : (item == :b2 ? 2 : (item == :b3 ? 3 : 0));
-        App.getApp().setProperty("bike", bike);
-        showSetup();
-    }
-}
-
-class AssistDelegate extends Ui.MenuInputDelegate {
-    function initialize() {
-        MenuInputDelegate.initialize();
-    }
-
-    function onMenuItem(item) {
-        var mode = item == :m0 ? 0 : (item == :m1 ? 1 : (item == :m2 ? 2 : (item == :m4 ? 4 : 3)));
-        App.getApp().setProperty("assist", mode);
-    }
-}
-
-class SurfaceDelegate extends Ui.MenuInputDelegate {
-    function initialize() {
-        MenuInputDelegate.initialize();
-    }
-
-    function onMenuItem(item) {
-        var surface = item == :road ? 0 : (item == :gravel ? 1 : (item == :mud ? 3 : 2));
-        App.getApp().setProperty("surface", surface);
     }
 }
 

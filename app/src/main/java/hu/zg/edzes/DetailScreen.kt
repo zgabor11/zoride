@@ -50,6 +50,7 @@ fun DetailScreen(w: Workout, measured: Detail?, loading: Boolean, zone: ZoneId, 
         Modifier.fillMaxSize().background(Background),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        userScrollEnabled = !MapTouch.holding,
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -117,10 +118,18 @@ fun DetailScreen(w: Workout, measured: Detail?, loading: Boolean, zone: ZoneId, 
             if (points.size > 1) item {
                 Panel {
                     Label(tr("Útvonal", "Route"))
-                    RouteMap(points, w.sport.color, speeds = detail.samples.filter { it.lat != null && it.lon != null }.map { it.speed }, controls = true)
+                    RouteMap(points, w.sport.color, speeds = detail.samples.filter { it.lat != null && it.lon != null }.map { it.speed }, controls = true, height = 420)
                 }
             }
 
+        }
+        item {
+            val weight = Settings(androidx.compose.ui.platform.LocalContext.current).weight
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                activitySections(w, detail, weight).forEach { StatSection(it) }
+            }
+        }
+        if (detail != null) {
             if (line != null) item { AxisToggle() }
 
             // Görbék: mindig ebben a sorrendben, egy adat egyszer.
@@ -189,12 +198,6 @@ fun DetailScreen(w: Workout, measured: Detail?, loading: Boolean, zone: ZoneId, 
                 }
             }
         }
-        item {
-            val weight = Settings(androidx.compose.ui.platform.LocalContext.current).weight
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                activitySections(w, detail, weight).forEach { StatSection(it) }
-            }
-        }
         if (detail != null) {
             val track = marks(detail.samples)
             biggestClimb(track)?.let { item { ClimbPanel(it, w.sport) } }
@@ -258,7 +261,7 @@ private fun Efforts(list: List<Effort>, sport: Sport) {
         list.forEach { effort ->
             val s = effort.seconds.toLong()
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${(effort.meters / 1000).toInt()} km", Modifier.width(56.dp), color = Muted, fontSize = 14.sp)
+                Text(if (effort.meters < 1000) "${effort.meters.toInt()} m" else "${(effort.meters / 1000).toInt()} km", Modifier.width(56.dp), color = Muted, fontSize = 14.sp)
                 Text(
                     if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s % 3600 / 60, s % 60) else clock(s),
                     Modifier.weight(1f), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,

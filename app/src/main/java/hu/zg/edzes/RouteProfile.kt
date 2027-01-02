@@ -183,8 +183,8 @@ fun RouteCard(modifier: Modifier = Modifier) {
     val profile = Routes.profile.ifEmpty { own }
     val progress = Routes.progress
     val done = Routes.done
-    // Koppintásra a magassági profil elrejthető, hogy több térkép látsszon.
-    val flat = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    // Alapból összezárva, hogy több térkép látsszon; koppintásra nyílik a magassági profil.
+    val flat = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
     androidx.compose.foundation.layout.Column(
         modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp)
             .clip(RoundedCornerShape(16.dp)).background(Surface.copy(alpha = 0.95f)).clickable { flat.value = !flat.value }.padding(8.dp),

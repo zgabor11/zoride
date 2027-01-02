@@ -226,8 +226,8 @@ fun mergeOverlaps(context: Context): Boolean {
 fun backfillPower(context: Context): Boolean {
     val store = Store(context)
     val prefs = context.getSharedPreferences("garmin-zo", Context.MODE_PRIVATE)
-    if (prefs.getBoolean("power-v2", false)) return false
-    prefs.edit().putBoolean("power-v2", true).apply()
+    if (prefs.getBoolean("power-v3", false)) return false
+    prefs.edit().putBoolean("power-v3", true).apply()
     val found = store.load().filter { it.sport == Sport.BIKE }.mapNotNull { w ->
         val parsed = findFit(context, w)?.let { runCatching { parseFit(it.readBytes()) }.getOrNull() }
         parsed?.workout?.takeIf { it.peaks.isNotEmpty() }?.let { w.copy(peaks = it.peaks, normalized = it.normalized) }

@@ -285,7 +285,7 @@ fun compass(bearing: Double): String {
 
 /** Az órás appnak szánt üzenet: szélesség-hosszúság párok egy sorban. */
 fun routeMessage(route: Route): Map<String, Any> {
-    val kept = route.simplifiedWithMeters(100)
+    val kept = route.simplifiedWithMeters(30)
     return mapOf(
         // Egész számként (fok × 100000): a régi óra a tizedes törteket objektumként tárolná, és betelne.
         "route" to kept.flatMap { listOf((it.first.lat * 1e5).roundToInt(), (it.first.lon * 1e5).roundToInt()) },
